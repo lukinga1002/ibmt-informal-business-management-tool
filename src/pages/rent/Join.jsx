@@ -11,16 +11,15 @@ import JoinUnits from '@/components/rent/join/JoinUnits';
 import JoinRent from '@/components/rent/join/JoinRent';
 import ShareLinks from '@/components/rent/join/ShareLinks';
 import { base44 } from '@/api/base44Client';
-import { appParams } from '@/lib/app-params';
-import { isLocalSimulation, localCouncilChoices, localDefaultCouncil } from '@/lib/localSimulation';
+import { useCouncilChoices } from '@/hooks/useCouncilChoices';
 import { callFn, errorText, newKey } from '@/lib/r4';
 import { useT } from '@/i18n/I18nContext';
-import { DISCLAIMER, PILOT_COUNCILS } from '@/config/r3';
+import { DISCLAIMER } from '@/config/r3';
 
 const STEPS = ['join.steps.you', 'join.steps.units', 'join.steps.rent'];
 /** Version of the registration consent wording shown below; recorded with the language. */
 const CONSENT_TEXT_VERSION = 'join-consent-1';
-const first = PILOT_COUNCILS[0];
+const placeOf = (council) => ({ council_id: council.council_id, region: council.region, district: council.district, ward: council.wards[0] });
 
 const EMPTY_UNIT = { name: '', rent_amount: '', occupied: false };
 
@@ -35,16 +34,16 @@ const isPhone = (value) => /^(0\d{9}|255\d{9})$/.test(String(value || '').replac
  */
 export default function RentJoin() {
   const { t, tt, lang } = useT();
-  const [councils, setCouncils] = useState(PILOT_COUNCILS);
+  const { state: councilState, councils } = useCouncilChoices();
   const [step, setStep] = useState(0);
   const [form, setForm] = useState({
     landlord_name: '',
     phone: '',
     email: '',
-    region: first.region,
-    council_id: first.council_id,
-    district: first.district,
-    ward: first.wards[0],
+    region: '',
+    council_id: '',
+    district: '',
+    ward: '',
     street: '',
     house_no: '',
   });
@@ -61,27 +60,10 @@ export default function RentJoin() {
   // same registration on the server instead of creating a second property.
   const [registrationKey] = useState(() => newKey('reg'));
 
+  // Start on the first council this app holds, its ID, region, district and ward together.
   useEffect(() => {
-    const environment = [import.meta.env.DEV, window.location.href, appParams.appBaseUrl];
-    if (!isLocalSimulation(...environment)) return;
-    let active = true;
-    base44.entities.Council.filter({ code: 'SIM-TEST' })
-      .then((page) => {
-        if (!active) return;
-        const choices = localCouncilChoices(PILOT_COUNCILS, Array.isArray(page) ? page : page.items || [], environment);
-        setCouncils(choices);
-        // Local data must never default onto a real pilot council's ID: start on
-        // the fictional council, carrying its ID, region, district and ward together.
-        const fixture = localDefaultCouncil(choices, PILOT_COUNCILS);
-        if (fixture) {
-          setForm((prev) => ({ ...prev, council_id: fixture.council_id, region: fixture.region, district: fixture.district, ward: fixture.wards[0] }));
-        } else {
-          setError({ key: 'join.errors.localCouncilMissing' });
-        }
-      })
-      .catch(() => { if (active) setError({ key: 'join.errors.localCouncilLoad' }); });
-    return () => { active = false; };
-  }, []);
+    if (councils.length) setForm((prev) => (prev.council_id ? prev : { ...prev, ...placeOf(councils[0]) }));
+  }, [councils]);
 
   useEffect(() => {
     base44.auth
@@ -259,6 +241,9 @@ export default function RentJoin() {
             ))}
           </ol>
 
+          {step === 0 && ['empty', 'error'].includes(councilState) && (
+            <div className="mb-4"><Notice tone="caution">{t(`join.councils.${councilState}`)}</Notice></div>
+          )}
           {step === 0 && <JoinProfile form={form} set={set} councils={councils} />}
           {step === 1 && <JoinUnits units={units} onCount={setCount} onRename={(index, name) => patchUnit(index, { name })} />}
           {step === 2 && (
@@ -313,7 +298,7 @@ export default function RentJoin() {
               </Button>
             )}
             {step < 2 && (
-              <Button type="button" className="ibmt-tap gap-2 bg-navy font-semibold text-primary-foreground hover:bg-navy-deep" onClick={next}>
+              <Button type="button" className="ibmt-tap gap-2 bg-navy font-semibold text-primary-foreground hover:bg-navy-deep" onClick={next} disabled={!form.council_id}>
                 {t('common.continue')}
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </Button>

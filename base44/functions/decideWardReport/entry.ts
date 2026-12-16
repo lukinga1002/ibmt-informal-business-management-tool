@@ -40,16 +40,16 @@ export default async function (req) {
       return fail(422, 'VALIDATION', 'A review reason of at least 10 characters is required', { reason: 'Write the reason for the record (at least 10 characters).' });
     }
 
-    const report = await base44.entities.WardReport.get(reportId).catch(() => null);
+    const report = await base44.asServiceRole.entities.WardReport.get(reportId).catch(() => null);
     if (!report) return fail(404, 'NOT_FOUND', 'That ward report is not visible to you');
 
     const userDistrict = (user.data && user.data.district) || null;
-    if (user.role !== 'admin' && userDistrict && report.district && report.district !== userDistrict) {
+    if (user.role !== 'admin' && (!userDistrict || report.district !== userDistrict)) {
       return fail(403, 'JURISDICTION', 'The ward report is outside your assigned district');
     }
 
     const reviewStatus = decision === 'approved' ? 'reviewed' : 'flagged';
-    const updated = await base44.entities.WardReport.update(reportId, {
+    const updated = await base44.asServiceRole.entities.WardReport.update(reportId, {
       review_status: reviewStatus,
       review_note: bilingual(reason, reason),
       reviewed_at: isoNow(),

@@ -133,7 +133,7 @@ export default async function (req) {
 
     const reference = await nextSerial(base44, 'RentPayment', `IBMT-RPT-${new Date().getFullYear()}-`);
 
-    const created = await base44.entities.RentPayment.create({
+    const created = await base44.asServiceRole.entities.RentPayment.create({
       reference,
       tenancy_id: tenancy.id,
       unit_id: unit.id,

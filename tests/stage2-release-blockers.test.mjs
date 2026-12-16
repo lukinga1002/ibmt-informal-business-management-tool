@@ -173,7 +173,8 @@ test("profile roles migrate only for users the admin names, never automatically"
     User: [
       { id: "A", role: "admin", email: "admin@sim.test", data: {} },
       { id: "O1", role: "user", email: "o1@sim.test", data: { ibmt_role: "council_official", council_id: "C" } },
-      { id: "M1", role: "user", email: "m1@sim.test", data: { ibmt_role: "mtaa_officer", ward_ids: ["W1"] } },
+      { id: "M1", role: "user", email: "m1@sim.test", data: { ibmt_role: "mtaa_officer", council_id: "C", ward_ids: ["W1"] } },
+      { id: "M2", role: "user", email: "m2@sim.test", data: { ibmt_role: "mtaa_officer", ward_ids: ["W1"] } },
       { id: "AG", role: "user", email: "ag@sim.test", data: { ibmt_role: "agent" } },
       { id: "L1", role: "user", email: "l1@sim.test", data: { ibmt_role: "landlord" } },
       { id: "BAD", role: "user", email: "bad@sim.test", data: { ibmt_role: "council_official" } },
@@ -185,14 +186,14 @@ test("profile roles migrate only for users the admin names, never automatically"
   const admin = as(records, records.User[0]);
   const dry = await admin(roleGrant, { action: "migrateProfiles" });
   assert.equal(dry.body.dry_run, true);
-  assert.deepEqual(dry.body.candidates.map((c) => c.subject_id).sort(), ["AG", "BAD", "M1", "O1"]);
+  assert.deepEqual(dry.body.candidates.map((c) => c.subject_id).sort(), ["AG", "BAD", "M1", "M2", "O1"]);
   assert.equal(records.RoleGrant.length, 0, "a dry run grants nothing");
-  const run = await admin(roleGrant, { action: "migrateProfiles", subject_ids: ["O1", "M1", "AG", "BAD", "L1"], reason: "Reviewed each officer against appointment letters" });
+  const run = await admin(roleGrant, { action: "migrateProfiles", subject_ids: ["O1", "M1", "M2", "AG", "BAD", "L1"], reason: "Reviewed each officer against appointment letters" });
   const result = Object.fromEntries(run.body.results.map((r) => [r.subject_id, r.result]));
-  assert.deepEqual(result, { O1: "granted", M1: "granted", AG: "granted", BAD: "needs_council", L1: "not_a_candidate" });
+  assert.deepEqual(result, { O1: "granted", M1: "granted", M2: "needs_council", AG: "granted", BAD: "needs_council", L1: "not_a_candidate" });
   assert.equal(records.RoleGrant.length, 3);
   assert.equal(records.AuditLog.length, 3);
-  const user = as(records, records.User[4]);
+  const user = as(records, records.User.find((u) => u.id === "L1"));
   assert.equal((await user(roleGrant, { action: "migrateProfiles" })).status, 403);
 });
 

@@ -84,7 +84,7 @@ async function enter(base44, user, payload) {
   if (!asLandlord && !asTenant) return fail(403, 'FORBIDDEN', 'Only the landlord or the tenant can record rent');
 
   const reference = await nextSerial(base44, 'RentPayment', `IBMT-RPT-${new Date().getFullYear()}-`);
-  const record = await base44.entities.RentPayment.create({
+  const record = await base44.asServiceRole.entities.RentPayment.create({
     reference,
     tenancy_id: tenancy.id,
     unit_id: tenancy.unit_id,
@@ -144,7 +144,7 @@ async function decide(base44, user, payload, action) {
     if (reason.length < 8) {
       return fail(422, 'VALIDATION', 'Say what is wrong with the record', { reason: 'At least 8 characters.' });
     }
-    const updated = await base44.entities.RentPayment.update(record.id, {
+    const updated = await base44.asServiceRole.entities.RentPayment.update(record.id, {
       record_status: 'disputed',
       disputed_at: isoNow(),
       dispute_reason: reason,
@@ -157,7 +157,7 @@ async function decide(base44, user, payload, action) {
   // Confirmation issues the receipt reference, and only here.
   const year = new Date().getFullYear();
   const receiptReference = await nextSerial(base44, 'RentPayment', `IBMT-RCT-${year}-`, 'receipt_reference');
-  const updated = await base44.entities.RentPayment.update(record.id, {
+  const updated = await base44.asServiceRole.entities.RentPayment.update(record.id, {
     record_status: 'confirmed',
     confirmed_at: isoNow(),
     confirmed_by_id: user.id,

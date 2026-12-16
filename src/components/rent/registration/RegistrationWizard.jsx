@@ -4,7 +4,8 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import Field, { TextInput, SelectControl } from '@/components/ibmt/Field';
 import Notice from '@/components/ibmt/Notice';
-import { DISCLAIMER, EVIDENCE_OPTIONS, PILOT_COUNCILS, councilForWard } from '@/config/r3';
+import { DISCLAIMER, EVIDENCE_OPTIONS } from '@/config/r3';
+import { useCouncilChoices } from '@/hooks/useCouncilChoices';
 import OtpConfirm from './OtpConfirm';
 import { errorText } from '@/lib/r4';
 import { useT } from '@/i18n/I18nContext';
@@ -28,7 +29,8 @@ export default function RegistrationWizard({ channel = 'self', landlordId = '', 
   const [uploads, setUploads] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [form, setForm] = useState({
-    ward: 'Sinza',
+    council_id: '',
+    ward: '',
     mtaa: '',
     address: '',
     tanesco_meter: '',
@@ -43,7 +45,10 @@ export default function RegistrationWizard({ channel = 'self', landlordId = '', 
   });
   const [consent, setConsent] = useState({ core: false, council_sharing: false });
 
-  const council = councilForWard(form.ward);
+  // Until a ward is chosen, the first ward of the first council this app holds.
+  const { state: councilState, councils } = useCouncilChoices();
+  const council = councils.find((item) => item.council_id === form.council_id) || councils[0];
+  const ward = form.ward || council?.wards[0] || '';
   const set = (patch) => setForm((prev) => ({ ...prev, ...patch }));
 
   const addDocument = async (event, kind) => {
@@ -68,8 +73,9 @@ export default function RegistrationWizard({ channel = 'self', landlordId = '', 
     try {
       const response = await base44.functions.invoke('registerUnit', {
         channel,
-        ward: form.ward,
+        ward,
         mtaa: form.mtaa,
+        region: council.region,
         district: council.district,
         council_id: council.council_id,
         address: form.address,
@@ -150,16 +156,28 @@ export default function RegistrationWizard({ channel = 'self', landlordId = '', 
         ))}
       </ol>
 
+      {step === 0 && ['empty', 'error'].includes(councilState) && (
+        <Notice tone="caution">{t(`join.councils.${councilState}`)}</Notice>
+      )}
+
       {step === 0 && (
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t('wizard.ward')}>
             {(props) => (
-              <SelectControl {...props} value={form.ward} onChange={(event) => set({ ward: event.target.value })}>
-                {PILOT_COUNCILS.map((item) => (
+              <SelectControl
+                {...props}
+                disabled={!council}
+                value={council ? `${council.council_id}|${ward}` : ''}
+                onChange={(event) => {
+                  const [councilId, name] = event.target.value.split('|');
+                  set({ council_id: councilId, ward: name });
+                }}
+              >
+                {councils.map((item) => (
                   <optgroup key={item.council_id} label={item.name}>
-                    {item.wards.map((ward) => (
-                      <option key={ward} value={ward}>
-                        {ward}
+                    {item.wards.map((name) => (
+                      <option key={name} value={`${item.council_id}|${name}`}>
+                        {name}
                       </option>
                     ))}
                   </optgroup>
@@ -301,7 +319,7 @@ export default function RegistrationWizard({ channel = 'self', landlordId = '', 
               className="mt-1"
             />
             <span className="text-[13px] leading-relaxed">
-              <strong>{t('join.consent.optionalLabel')}</strong> {t('wizard.consentSharing', { council: council.name })}
+              <strong>{t('join.consent.optionalLabel')}</strong> {t('wizard.consentSharing', { council: council?.name || '' })}
             </span>
           </label>
           <Notice tone="privacy">{tt(DISCLAIMER)}</Notice>
@@ -311,7 +329,7 @@ export default function RegistrationWizard({ channel = 'self', landlordId = '', 
       {step === 3 && (
         <dl className="divide-y divide-border rounded-md border border-border text-[13px]">
           {[
-            ['wizard.summary.ward', form.ward],
+            ['wizard.summary.ward', ward],
             ['wizard.summary.mtaa', form.mtaa],
             ['wizard.summary.address', form.address],
             ['wizard.summary.meter', form.tanesco_meter || '—'],
@@ -343,7 +361,7 @@ export default function RegistrationWizard({ channel = 'self', landlordId = '', 
             type="button"
             className="ibmt-tap bg-navy font-semibold text-primary-foreground hover:bg-navy-deep"
             onClick={() => setStep(step + 1)}
-            disabled={step === 1 && uploads.length === 0}
+            disabled={!council || (step === 1 && uploads.length === 0)}
           >
             {t('common.continue')}
           </Button>

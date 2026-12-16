@@ -235,12 +235,32 @@ export function wardListOf(user) {
   return Array.isArray(wards) ? wards : [];
 }
 
-export function servesWard(user, ward) {
+/** Ward names repeat between councils, so an officer's ward counts only inside their own council. */
+export function servesWard(user, ward, councilId) {
   if (!user) return false;
   if (user.role === 'admin') return true;
   const role = user.data ? user.data.ibmt_role : null;
   if (role !== 'mtaa_officer') return false;
+  if (!user.data.council_id || user.data.council_id !== councilId) return false;
   return wardListOf(user).includes(ward);
+}
+
+export const SIM_COUNCIL_CODE = 'SIM-TEST';
+export const SIM_WARD = 'SIMULATION - Test Ward';
+
+/**
+ * Why a council and a place do not belong together, or null when they do. A
+ * record must never carry one council's id with another place's address.
+ */
+export function councilProblem(council, { region, district, ward }) {
+  if (!council) return { code: 'COUNCIL_UNKNOWN', message: 'Choose a council from the list', fields: { council_id: 'Unknown council.' } };
+  if ((council.region && council.region !== region) || (council.district && council.district !== district)) {
+    return { code: 'JURISDICTION_MISMATCH', message: 'The region and district do not match the chosen council', fields: { council_id: 'Choose the district again.' } };
+  }
+  if (council.code === SIM_COUNCIL_CODE && ward !== SIM_WARD) {
+    return { code: 'JURISDICTION_MISMATCH', message: 'The simulation council only has the synthetic test ward', fields: { ward: `Choose ${SIM_WARD}.` } };
+  }
+  return null;
 }
 
 export function normaliseAddress(value) {

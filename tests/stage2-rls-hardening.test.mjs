@@ -44,8 +44,9 @@ test("a landlord cannot set a unit's verification, jurisdiction or tenant fields
   for (const field of ["status", "council_id", "district", "ward", "region", "landlord_id", "tenant_id", "property_id", "occupancy", "unit_ref"]) {
     assert.deepEqual(unit.properties[field].rls, { update: ADMIN }, field);
   }
-  // The landlord still creates and updates their own units through functions.
-  assert.deepEqual(unit.rls.create, { "data.landlord_id": "{{user.id}}" });
+  // Units are written only by functions, through the service role.
+  assert.equal(unit.rls.create, false);
+  assert.equal(unit.rls.update, false);
 });
 
 test("functions write protected records only through the service role", () => {

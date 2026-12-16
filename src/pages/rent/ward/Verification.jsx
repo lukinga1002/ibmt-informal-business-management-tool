@@ -19,7 +19,7 @@ const FILTERS = [
 
 /**
  * The mtaa verification queue for this officer's wards. Only their own ward
- * rows arrive at all — the access rule decides that, not this screen.
+ * rows arrive at all — the server decides that from their granted role.
  */
 export default function WardVerification() {
   const { t, tt } = useT();
@@ -35,12 +35,8 @@ export default function WardVerification() {
   const load = async () => {
     setRows((prev) => ({ ...prev, state: prev.items.length ? 'refreshing' : 'loading' }));
     try {
-      const query =
-        filter === 'all'
-          ? {}
-          : { status: filter === 'queried' ? 'queried' : 'submitted' };
-      const page = await base44.entities.VerificationCase.filter(query, { sort: '-created_date', limit: 50 });
-      setRows({ state: 'ready', items: page.items || [], error: null });
+      const response = await base44.functions.invoke('registrationQueue', { action: 'cases', status: filter });
+      setRows({ state: 'ready', items: response.data?.items || [], error: null });
     } catch (err) {
       setRows({ state: 'error', items: [], error: err });
     }
@@ -161,7 +157,7 @@ export default function WardVerification() {
                   )}
                 </div>
 
-                {record.status !== 'approved' && record.status !== 'awaiting_otp' && (
+                {!['approved', 'rejected'].includes(record.status) && record.status !== 'awaiting_otp' && (
                   <div className="border-t border-border px-5 py-3">
                     {openCase === record.id ? (
                       <div className="space-y-3">

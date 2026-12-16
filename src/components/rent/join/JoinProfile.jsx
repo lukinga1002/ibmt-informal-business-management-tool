@@ -1,11 +1,11 @@
 import Field, { SelectControl, TextInput } from '@/components/ibmt/Field';
-import { PILOT_COUNCILS, REGIONS } from '@/config/r3';
+import { REGIONS } from '@/config/r3';
 import { useT } from '@/i18n/I18nContext';
 
 /** Where the landlord works and where the house stands: region, district, ward. */
-export default function JoinProfile({ form, set, councils = PILOT_COUNCILS }) {
+export default function JoinProfile({ form, set, councils }) {
   const { t } = useT();
-  const choice = councils.find((item) => item.council_id === form.council_id) || councils[0];
+  const choice = councils.find((item) => item.council_id === form.council_id) || councils[0] || { region: '', wards: [] };
   const region = form.region || choice.region;
   const districts = councils.filter((item) => item.region === region);
   const regions = [...new Set([...REGIONS.map((item) => item.region), ...councils.map((item) => item.region)])]
@@ -39,6 +39,7 @@ export default function JoinProfile({ form, set, councils = PILOT_COUNCILS }) {
         {(props) => (
           <SelectControl
             {...props}
+            disabled={!councils.length}
             value={region}
             onChange={(event) => {
               const next =
@@ -59,6 +60,7 @@ export default function JoinProfile({ form, set, councils = PILOT_COUNCILS }) {
         {(props) => (
           <SelectControl
             {...props}
+            disabled={!councils.length}
             value={form.council_id}
             onChange={(event) => {
               const next = districts.find((item) => item.council_id === event.target.value) || districts[0];
@@ -76,7 +78,7 @@ export default function JoinProfile({ form, set, councils = PILOT_COUNCILS }) {
 
       <Field label={t('joinForm.ward')} required>
         {(props) => (
-          <SelectControl {...props} value={form.ward} onChange={(event) => set({ ward: event.target.value })}>
+          <SelectControl {...props} disabled={!councils.length} value={form.ward} onChange={(event) => set({ ward: event.target.value })}>
             {choice.wards.map((ward) => (
               <option key={ward} value={ward}>
                 {ward}

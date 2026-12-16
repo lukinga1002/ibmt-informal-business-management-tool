@@ -626,6 +626,7 @@
     "SAME_PARTY": "One account cannot be both the landlord and the tenant.",
     "SECOND_PERSON_REQUIRED": "A second person must approve this.",
     "SELF_CONFIRM": "You cannot confirm your own record.",
+    "SELF_DECISION": "You cannot decide the registration of your own property.",
     "SELF_GRANT": "You cannot give yourself a role.",
     "SELF_REGISTRATION_CLOSED": "Self-registration is closed.",
     "SERVER": "Something went wrong on our side. Please try again.",
@@ -718,9 +719,11 @@
     "lastStepHint": "Two questions, then submit.",
     "submit": "Register my units",
     "submitting": "Registering…",
+    "councils": {
+      "empty": "No council is open for registration in this app yet. Nothing can be registered until one is added.",
+      "error": "The list of councils could not be loaded. Reload the page and try again."
+    },
     "errors": {
-      "localCouncilMissing": "Local simulation: create the fictional council on the simulation page first. Pilot councils are not available in local data.",
-      "localCouncilLoad": "Could not load the fictional local council. Reload before registering test data.",
       "profile": "Enter your name, the street name and the house number.",
       "phone": "A phone number is required, for example 0712345678.",
       "unitName": "Every unit needs a name. Use a name you recognise.",

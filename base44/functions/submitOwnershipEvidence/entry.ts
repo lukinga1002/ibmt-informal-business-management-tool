@@ -46,9 +46,11 @@ export default async function (req) {
     const allowedKinds = ['title_deed', 'lease_agreement', 'utility_bill', 'tax_receipt', 'other'];
     const evidenceKind = allowedKinds.includes(kind) ? kind : 'other';
 
-    const evidence = await base44.entities.OwnershipEvidence.create({
+    const evidence = await base44.asServiceRole.entities.OwnershipEvidence.create({
       unit_id: unit.id,
       unit_ref: unit.unit_ref,
+      landlord_id: unit.landlord_id,
+      council_id: unit.council_id || null,
       submitted_by_name: user.full_name,
       evidence_uri: evidenceUri,
       evidence_kind: evidenceKind,

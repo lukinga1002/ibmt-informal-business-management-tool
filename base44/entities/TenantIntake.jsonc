@@ -141,25 +141,7 @@
         }
       ]
     },
-    "create": {
-      "$or": [
-        {
-          "user_condition": {
-            "data.ibmt_role": "landlord"
-          }
-        },
-        {
-          "user_condition": {
-            "data.ibmt_role": "agent"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
-    },
+    "create": false,
     "update": {
       "$or": [
         {

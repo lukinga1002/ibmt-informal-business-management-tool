@@ -112,7 +112,7 @@ async function apply(base44, user, payload) {
     return fail(422, 'VALIDATION', 'Choose what the brokerage covers', { scope: 'Rental, sale or both.' });
   }
 
-  const row = await base44.entities.AgentLicence.create({
+  const row = await base44.asServiceRole.entities.AgentLicence.create({
     agent_id: user.id,
     agent_name: brokerName,
     agent_phone: phone,

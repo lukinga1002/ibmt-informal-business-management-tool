@@ -4,6 +4,7 @@ import {
   DISCLAIMER,
   EVIDENCE_KINDS,
   UNIT_TYPES,
+  councilProblem,
   issuanceAllowed,
   issueChallenge,
   normaliseAddress,
@@ -69,6 +70,12 @@ export default async function (req) {
       return fail(403, 'SELF_REGISTRATION_CLOSED', 'Only a landlord can register their own unit. Tenant-initiated registration is off until the council is in compulsory mode.');
     }
 
+    // The browser's council is a claim: it must exist and match the place.
+    const region = cleanText(payload.region);
+    const council = councilId ? await base44.asServiceRole.entities.Council.get(councilId).catch((e) => (e.status === 404 ? null : Promise.reject(e))) : null;
+    const problem = councilProblem(council, { region, district, ward });
+    if (problem) return fail(422, problem.code, problem.message, problem.fields);
+
     if (channel !== 'self') {
       const landlordAccount = await base44.asServiceRole.entities.User.get(landlordId).catch(() => null);
       if (!landlordAccount) {
@@ -112,7 +119,7 @@ export default async function (req) {
       landlord_id: landlordId,
       landlord_name: landlordName,
       council_id: councilId,
-      region: cleanText(payload.region) || 'Dar es Salaam',
+      region,
       district,
       ward,
       mtaa,
@@ -133,7 +140,7 @@ export default async function (req) {
 
     const caseRef = reference('REG');
 
-    const verificationCase = await base44.entities.VerificationCase.create({
+    const verificationCase = await base44.asServiceRole.entities.VerificationCase.create({
       case_ref: caseRef,
       unit_id: unit.id,
       unit_ref: unit.unit_ref,
@@ -163,7 +170,7 @@ export default async function (req) {
         language: ['sw', 'en'].includes(consent.language) ? consent.language : null,
       },
       council_id: councilId,
-      region: cleanText(payload.region) || 'Dar es Salaam',
+      region,
       district,
       ward,
       mtaa,

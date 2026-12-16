@@ -102,7 +102,7 @@ async function createIntake(base44, user, role, payload) {
     ownerName,
   });
 
-  const row = await base44.entities.TenantIntake.create({
+  const row = await base44.asServiceRole.entities.TenantIntake.create({
     unit_id: unit.id,
     unit_ref: unit.unit_ref || null,
     landlord_id: unit.landlord_id,

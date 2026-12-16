@@ -1,21 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createLocalCouncil, isLocalSimulation, localCouncilChoices, localDefaultCouncil } from '../src/lib/localSimulation.js';
+import { createLocalCouncil, isLocalSimulation } from '../src/lib/localSimulation.js';
+import { councilChoices } from '../src/lib/councilChoices.js';
 
 const local = [true, 'http://localhost:5173/rent/sim', 'http://localhost:4400'];
-test('onboarding keeps the actual local fixture council ID and jurisdiction together', () => {
-  const pilots = [{ council_id: 'pilot', region: 'Dar es Salaam', district: 'Kinondoni' }];
-  const fixture = { id: 'actual-local-id', code: 'SIM-TEST', name: 'Test council', region: 'Synthetic test region', district: 'Synthetic test district' };
-  const choices = localCouncilChoices(pilots, [fixture], local);
-  assert.equal(choices[1].council_id, fixture.id);
-  assert.equal(choices[1].region, fixture.region);
-  assert.equal(choices[1].district, fixture.district);
-  assert.deepEqual(choices[1].wards, ['SIMULATION - Test Ward']);
-  assert.equal(pilots.length, 1);
-  assert.equal(localCouncilChoices(pilots, [fixture], [false, local[1], local[2]]), pilots);
-  assert.equal(localCouncilChoices(pilots, [fixture], [true, local[1], 'https://example.com']), pilots);
-  assert.equal(localCouncilChoices(pilots, [{ ...fixture, code: 'OTHER' }], local), pilots);
+const pilots = [{ council_id: 'pilot', name: 'Pilot', region: 'Dar es Salaam', district: 'Kinondoni', wards: ['Msasani'] }];
+const fixture = { id: 'actual-sim-id', code: 'SIM-TEST', name: 'Test council', region: 'Synthetic test region', district: 'Synthetic test district' };
+const pilotRecord = { id: 'pilot', code: 'KIN', region: 'Dar es Salaam', district: 'Kinondoni' };
+
+// Found on the hosted test app (2026-12-16): both registration forms offered
+// the pilot councils, which do not exist there, so no one could register.
+test('a test app that holds only the fictional council offers only that council', () => {
+  assert.deepEqual(councilChoices(pilots, [fixture]), [{
+    council_id: fixture.id, name: fixture.name, region: fixture.region, district: fixture.district, wards: ['SIMULATION - Test Ward'],
+  }]);
 });
+
+test('an app without the fictional council offers only its pilots, and none that it lacks', () => {
+  assert.deepEqual(councilChoices(pilots, [pilotRecord]).map((row) => row.council_id), ['pilot']);
+  assert.deepEqual(councilChoices(pilots, [{ ...fixture, code: 'SIM-OTHER' }]), []);
+  assert.deepEqual(councilChoices(pilots, []), []);
+  assert.equal(pilots.length, 1);
+});
+
+test('the region and district come from the council record the server checks', () => {
+  const [choice] = councilChoices(pilots, [{ ...pilotRecord, district: 'Kinondoni Municipal' }]);
+  assert.equal(choice.district, 'Kinondoni Municipal');
+  assert.deepEqual(choice.wards, ['Msasani']);
+});
+
 test('test data setup rejects production builds, remote APIs and lookalike hosts', async () => {
   for (const environment of [
     [false, local[1], local[2]],
@@ -54,13 +67,4 @@ test('test data setup creates explicit placeholders and reuses them on retry', a
   policies[0].version = 'existing-policy';
   await createLocalCouncil(client, local);
   assert.equal(policies[0].version, 'existing-policy');
-});
-
-test("local onboarding defaults to the fictional council, never a pilot ID", () => {
-  const pilots = [{ council_id: "pilot", region: "Dar es Salaam", district: "Kinondoni", wards: ["Msasani"] }];
-  const fixture = { id: "actual-local-id", code: "SIM-TEST", name: "Test council", region: "Synthetic test region", district: "Synthetic test district" };
-  const chosen = localDefaultCouncil(localCouncilChoices(pilots, [fixture], local), pilots);
-  assert.deepEqual([chosen.council_id, chosen.region, chosen.district, chosen.wards[0]], [fixture.id, fixture.region, fixture.district, "SIMULATION - Test Ward"]);
-  assert.equal(localDefaultCouncil(localCouncilChoices(pilots, [], local), pilots), null);
-  assert.equal(localDefaultCouncil(localCouncilChoices(pilots, [fixture], [false, local[1], local[2]]), pilots), null);
 });

@@ -52,13 +52,17 @@ export async function applyRegistrationDecision(base44, user, { caseId, decision
 
   const record = await base44.asServiceRole.entities.VerificationCase.get(id).catch(() => null);
   if (!record) return { ok: false, status: 404, code: 'NOT_FOUND', message: 'That registration case does not exist' };
-  if (!servesWard(user, record.ward)) {
+  if (!servesWard(user, record.ward, record.council_id)) {
     return {
       ok: false,
       status: 403,
       code: 'JURISDICTION',
       message: 'Only the mtaa officer for this ward can decide this registration',
     };
+  }
+  // Nobody verifies their own property, whatever roles they hold.
+  if (record.landlord_id === user.id) {
+    return { ok: false, status: 403, code: 'SELF_DECISION', message: 'An officer does not decide their own registration' };
   }
   if (record.status === 'awaiting_otp') {
     return { ok: false, status: 409, code: 'OTP_PENDING', message: 'The landlord has not confirmed this registration by OTP yet' };

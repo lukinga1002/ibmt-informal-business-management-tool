@@ -626,6 +626,7 @@
     "SAME_PARTY": "Akaunti moja haiwezi kuwa mwenye nyumba na mpangaji kwa pamoja.",
     "SECOND_PERSON_REQUIRED": "Mtu wa pili lazima aidhinishe hili.",
     "SELF_CONFIRM": "Huwezi kuthibitisha kumbukumbu yako mwenyewe.",
+    "SELF_DECISION": "Huwezi kuamua usajili wa nyumba yako mwenyewe.",
     "SELF_GRANT": "Huwezi kujipa wajibu mwenyewe.",
     "SELF_REGISTRATION_CLOSED": "Usajili binafsi umefungwa.",
     "SERVER": "Kuna hitilafu upande wetu. Tafadhali jaribu tena.",
@@ -718,9 +719,11 @@
     "lastStepHint": "Maswali mawili, kisha tuma.",
     "submit": "Sajili uniti zangu",
     "submitting": "Inasajili…",
+    "councils": {
+      "empty": "Bado hakuna halmashauri iliyofunguliwa kwa usajili kwenye mfumo huu. Huwezi kusajili mpaka iongezwe.",
+      "error": "Imeshindwa kupakia orodha ya halmashauri. Pakia ukurasa upya kisha ujaribu tena."
+    },
     "errors": {
-      "localCouncilMissing": "Majaribio ya ndani: kwanza unda halmashauri ya mfano kwenye ukurasa wa majaribio. Halmashauri za majaribio halisi hazipatikani kwenye data ya ndani.",
-      "localCouncilLoad": "Imeshindwa kupakia halmashauri ya mfano. Pakia upya kabla ya kusajili data ya majaribio.",
       "profile": "Jaza jina lako, jina la mtaa na namba ya nyumba.",
       "phone": "Namba ya simu inahitajika, mfano 0712345678.",
       "unitName": "Kila uniti linahitaji jina. Tumia jina unalolitambua.",

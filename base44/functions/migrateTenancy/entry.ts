@@ -63,7 +63,7 @@ export default async function (req) {
     });
 
     const caseRef = reference('REG');
-    const record = await base44.entities.VerificationCase.create({
+    const record = await base44.asServiceRole.entities.VerificationCase.create({
       case_ref: caseRef,
       unit_id: unit.id,
       unit_ref: unit.unit_ref,

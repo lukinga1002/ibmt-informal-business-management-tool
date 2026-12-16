@@ -80,7 +80,7 @@ export default async function (req) {
         const c = candidates.find((row) => row.subject_id === subjectId);
         if (!c) { results.push({ subject_id: subjectId, result: "not_a_candidate" }); continue; }
         if (c.subject_id === user.id) { results.push({ subject_id: subjectId, result: "self_grant_refused" }); continue; }
-        if (c.profile_role === "council_official" && !c.council_id) { results.push({ subject_id: subjectId, result: "needs_council" }); continue; }
+        if (["council_official", "mtaa_officer"].includes(c.profile_role) && !c.council_id) { results.push({ subject_id: subjectId, result: "needs_council" }); continue; }
         if (c.profile_role === "mtaa_officer" && !c.ward_ids.length) { results.push({ subject_id: subjectId, result: "needs_wards" }); continue; }
         const grant = await db.RoleGrant.create({
           subject_id: c.subject_id,
@@ -118,6 +118,7 @@ export default async function (req) {
       const councilId = cleanText(input.council_id) || null;
       const wards = Array.isArray(input.ward_ids) ? input.ward_ids.map(cleanText).filter(Boolean) : [];
       if (role === "council_official" && !councilId) return fail(422, "VALIDATION", "A council official needs a council");
+      if (role === "mtaa_officer" && !councilId) return fail(422, "VALIDATION", "A ward officer needs a council");
       if (role === "mtaa_officer" && !wards.length) return fail(422, "VALIDATION", "A ward officer needs at least one ward");
       if (role === "district_commissioner" && !cleanText(input.district)) return fail(422, "VALIDATION", "A District Commissioner needs a district");
       if (role === "regional_commissioner" && !cleanText(input.region)) return fail(422, "VALIDATION", "A Regional Commissioner needs a region");

@@ -46,7 +46,7 @@ export default async function (req) {
     const district = cleanText(payload.district) || cleanText(user.data && user.data.district) || 'Kinondoni';
     const reference = await nextSerial(base44, 'RentalUnit', `IBMT-UNIT-${new Date().getFullYear()}-`, 'unit_ref');
 
-    const unit = await base44.entities.RentalUnit.create({
+    const unit = await base44.asServiceRole.entities.RentalUnit.create({
       unit_ref: reference,
       landlord_id: user.id,
       landlord_name: user.full_name,

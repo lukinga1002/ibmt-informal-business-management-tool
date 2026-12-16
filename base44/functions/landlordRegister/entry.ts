@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { asRows, cleanText, earliestFirst, fail, json, reserveSerials, settleUniqueReference } from '../../shared/moneyOps.ts';
 import { ClaimBusyError, withRecordClaim } from '../../shared/recordClaim.ts';
-import { DISCLAIMER, reference } from '../../shared/registration.ts';
+import { DISCLAIMER, reference, councilProblem } from '../../shared/registration.ts';
 import { trustedMe } from '../../shared/trustedRole.ts';
 
 const CONSENT_VERSION = '2026.1-stage1';
@@ -37,8 +37,6 @@ const CONSENT_VERSION = '2026.1-stage1';
  */
 const MAX_UNITS = 20;
 const REGISTRATION_KEY = /^reg-[A-Za-z0-9-]{16,64}$/;
-const SIM_COUNCIL_CODE = 'SIM-TEST';
-const SIM_WARD = 'SIMULATION - Test Ward';
 
 export default async function (req) {
   let stage = 'validate';
@@ -116,13 +114,8 @@ export default async function (req) {
     // belong to it, so a record can never carry one council's ID with another
     // place's address. Council records are public reads; no privilege needed.
     const council = await base44.entities.Council.get(councilId).catch((e) => (isNotFound(e) ? null : Promise.reject(e)));
-    if (!council) return fail(422, 'COUNCIL_UNKNOWN', 'Choose a council from the list', { council_id: 'Unknown council.' });
-    if ((council.region && council.region !== region) || (council.district && council.district !== district)) {
-      return fail(422, 'JURISDICTION_MISMATCH', 'The region and district do not match the chosen council', { council_id: 'Choose the district again.' });
-    }
-    if (council.code === SIM_COUNCIL_CODE && ward !== SIM_WARD) {
-      return fail(422, 'JURISDICTION_MISMATCH', 'The simulation council only has the synthetic test ward', { ward: `Choose ${SIM_WARD}.` });
-    }
+    const problem = councilProblem(council, { region, district, ward });
+    if (problem) return fail(422, problem.code, problem.message, problem.fields);
 
     const year = new Date().getFullYear();
     const address = [houseNo, street, ward, district].filter(Boolean).join(', ');
@@ -183,7 +176,7 @@ export default async function (req) {
         for (const [index, row] of missing.entries()) {
           // A unit that already has a tenant gets a link the landlord can share, so
           // the tenant records themselves. The long random code is the only key.
-          const written = await base44.entities.RentalUnit.create({
+          const written = await base44.asServiceRole.entities.RentalUnit.create({
             property_id: property.id,
             unit_ref: references[index],
             unit_name: row.name,
