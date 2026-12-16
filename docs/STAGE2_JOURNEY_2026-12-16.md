@@ -45,6 +45,24 @@ Tests: `tests/stage2-journey-defects.test.mjs`. Each one failed on the old code 
 
 Payment 000008 keeps its altered success time as evidence of defect 1.
 
+## Live check of the fixes (build 1409b6b, test app, admin account)
+
+| Check | Result |
+| --- | --- |
+| Ten success messages 0.25 s apart on payment 000010 | One set of entries: ledger 6,240,000 to 6,480,000 each side, 42 to 48 entries. At least one message got `CLAIM_BUSY`. Later requests hit the host's limit of 140 reads a minute and returned 500 |
+| Two more repeats after it settled | Ledger and `succeeded_at` (12:18:16.400 UTC) unchanged. The response that was read shows 0 credits written |
+| Payment 000009, whose mock reference ends in 9 | The mock partner answers "failed" for those on purpose. All 8 success messages refused, nothing credited, 8 alerts raised |
+| Tenancy picked from the list | Rent, council, "not the first payment" and "no agent" all come from the records |
+| One month with an agent, estimate only | "The deductions are TZS 6,000 more than the rent" |
+| Consent status | SIM-007 given, SIM-002 withdrawn, SIM-005 not given |
+| Co-owner lookup | Unknown email refused, known account added, phones left empty. Nothing saved |
+| Lease 000002 | Shows the tenancy as started, from the tenancy record |
+| Swahili; payout and simulation pages at 375 px | New text fully Swahili, no sideways scrolling |
+
+Tested in code only, not live: a tenancy that fails to start and its retry button, commission on a unit that has an agent, a second provider reference on a paid payment, and a nomination under the new consent wording.
+
+**Open:** reaching the host's read limit returns a plain 500. A payment interrupted after its state changed but before its ledger was written shows as succeeded with no entries until the partner repeats the message.
+
 ## Not covered here
 
 - Registration and verification were not repeated in this run; the unit was already verified.
