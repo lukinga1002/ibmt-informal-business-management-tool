@@ -70,6 +70,6 @@ When a reversal executes (`moneyControl`, two-admin approval), `recordReversalLa
 
   The settlement itself is not rewritten. Nothing marks the money recovered: the exception has a single state, `open`, and no update path. Nothing is deducted from any later payout.
 - **Reconciliation:** `stage2Council reconcile` reports a `recovery` line (open exceptions, amount, ledger receivable, matched). A mismatch raises an alert.
-- **Earlier reversals:** `stage2Council recordReversalExceptions` (admin) applies the same rules to payments reversed before this existed. It is idempotent.
+- **Earlier reversals:** `stage2Council recordReversalExceptions` (admin) applies the same rules to payments reversed before this existed. It is idempotent, and runs under the council's claim. The button is "Record earlier reversals" in the council fees panel. Run on the test app on 2026-12-16 for `IBMT-SIM-2026-000004`: one open exception, TZS 475,000.
 
 Resolution (steps 4–6 above) still needs a founder-approved policy, after legal and partner advice.

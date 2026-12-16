@@ -77,8 +77,29 @@ Two owners, consent withdrawn, two payouts of TZS 475,000 held. The founder sign
 
 The landlord's nomination was sent three times because the page did not confirm it. The two extras have no approvals and stay as evidence. The page now confirms each step, and an identical open nomination is refused.
 
+## Council billing, reversal exception and old roles (admin, SIMULATION - Test Council)
+
+| Step | Build | Result |
+| --- | --- | --- |
+| Reconcile before billing | bfdcc83 | Partner 67,200, ledger 67,200, SIM-GePG 60,000: difference, alert raised |
+| Daily bill for 2026-12-16, requested twice | bfdcc83 | One bill, TZS 7,200 (3,600 for each of 000008 and 000010) |
+| Invoice for 2026-12, requested twice | bfdcc83 | One invoice, TZS 6,660 (1,080 + 1,080, and 4,500 for a November settlement billed after the November invoice) |
+| Reconcile after billing | bfdcc83 | All three 67,200, matched |
+| Record earlier reversals, pressed twice | dbea4e2 | One exception of TZS 475,000 for payment 000004, then 0. Nothing deducted |
+| Reconcile with recovery | dbea4e2 | All three 67,200; 1 open exception 475,000 = ledger receivable 475,000 |
+| Ledger | dbea4e2 | 6,480,000 to 6,955,000 on each side, 48 to 50 entries |
+| Old profile roles (list only) | dbea4e2 | None waiting. Active: two council officials, one per test council |
+| Roles and simulation pages, Swahili, 375 px | dbea4e2 | No sideways scrolling. Roles page fully Swahili |
+
+Invoice SIM-...-2026-12 was issued before the fix that names late bills, so its bill list leaves out the 2026-11-17 bill. Its lines and amount are right, and it is kept as evidence.
+
+**Correction to earlier language results.** The release gate followed only imports written in single quotes and skipped 8 screen files. It now follows both. The council picker was the one file with untranslated text, and it is fixed. The gate still cannot see text the server sends.
+
+Tests: `tests/stage2-admin-tasks.test.mjs` (5). Full suite on `dbea4e2`: 156 passed, 0 skipped, with `RELEASE_GATE=1`; lint and build clean.
+
 ## Not covered here
 
 - Registration and verification were not repeated in this run; the unit was already verified.
 - Phone width for this journey, and a complete run in each language (screens were mixed EN and SW).
-- Council bill, invoice and three-way reconciliation for this payment.
+- Giving, removing or migrating a role through the new screen. Only the lists were opened live.
+- Swahili for text the server writes: alert details, self-test names and the stored result of an approval are still English on the admin simulation page.
