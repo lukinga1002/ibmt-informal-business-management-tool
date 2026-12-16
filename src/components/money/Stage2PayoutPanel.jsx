@@ -62,7 +62,7 @@ export default function Stage2PayoutPanel() {
         ...extra,
       });
       if (action === "requestOtp") setOtp({ ...result, id: extra.id });
-      if (action === "nominate") setForm((current) => ({ ...current, consent: false }));
+      if (action === "nominate" || action === "approve") setForm((current) => ({ ...current, consent: false }));
       await load(id);
     } catch (err) {
       setError({ err });
@@ -72,6 +72,7 @@ export default function Stage2PayoutPanel() {
   }
   const disclosure = data?.withdrawal_disclosure?.[lang] || [];
   const wording = data?.consent_disclosure;
+  const agreement = { consent: form.consent, consent_language: lang, consent_text_version: wording?.version };
   return (
     <SectionCard
       title={t("payout.title")}
@@ -191,13 +192,13 @@ export default function Stage2PayoutPanel() {
           <div className="flex flex-wrap gap-3">
             <Button className="h-auto min-h-10 max-w-full whitespace-normal text-left"
               disabled={busy || !data.roster_id}
-              onClick={() => run("nominate", { ...form, consent_language: lang, consent_text_version: wording?.version })}
+              onClick={() => run("nominate", { ...form, ...agreement })}
             >
               {t("payout.nominate")}
             </Button>
             <Button className="h-auto min-h-10 max-w-full whitespace-normal text-left"
               variant="outline"
-              disabled={busy || !data.roster_id || data.consent_state !== "given"}
+              disabled={busy || !data.roster_id || (data.consent_state !== "given" && !data.consent_renewing)}
               onClick={() => setConfirmWithdraw(true)}
             >
               {t("payout.withdraw")}
@@ -206,9 +207,11 @@ export default function Stage2PayoutPanel() {
           <p className="text-[13px]">
             {data.consent_state === "given"
               ? t("payout.consentGiven")
-              : data.consent_state === "withdrawn"
-                ? t("payout.consentWithdrawn")
-                : t("payout.consentNotGiven")}
+              : data.consent_renewing
+                ? t("payout.consentRenewing")
+                : data.consent_state === "withdrawn"
+                  ? t("payout.consentWithdrawn")
+                  : t("payout.consentNotGiven")}
           </p>
           {confirmWithdraw && data.withdrawal_disclosure && (
             <div role="alertdialog" className="border border-destructive p-3 space-y-2 text-[13px]">
@@ -273,7 +276,9 @@ export default function Stage2PayoutPanel() {
                   </Button>
                 </div>
               )}
-              {r.i_approved ? (
+              {!r.open ? (
+                <p>{t("payout.endedByWithdrawal")}</p>
+              ) : r.i_approved ? (
                 <p>{t("payout.youApproved")}</p>
               ) : (
               <Button className="h-auto min-h-10 max-w-full whitespace-normal text-left"
@@ -293,10 +298,21 @@ export default function Stage2PayoutPanel() {
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
                   />
+                  {!r.i_nominated && (
+                    <label className="flex gap-3 py-2">
+                      <input
+                        type="checkbox"
+                        checked={form.consent}
+                        onChange={(e) => setForm({ ...form, consent: e.target.checked })}
+                      />
+                      {t("payout.consent")}
+                    </label>
+                  )}
                   <Button className="h-auto min-h-10 max-w-full whitespace-normal text-left"
-                    disabled={busy}
+                    disabled={busy || (!r.i_nominated && !form.consent)}
                     onClick={() =>
                       run("approve", {
+                        ...(r.i_nominated ? {} : agreement),
                         id: r.id,
                         challenge_id: otp.challenge_id,
                         code,

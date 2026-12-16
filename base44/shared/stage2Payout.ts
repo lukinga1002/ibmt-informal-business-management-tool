@@ -110,23 +110,52 @@ export async function payoutFor(db, propertyId) {
         )
         .map((v) => ({ owner_id: v.owner_id })),
     }));
-  const effective = nominations.find((r) => accountReady(r, roster));
-  // Three states, because "never withdrawn" is not the same as "given".
-  const latest = nominations[0];
-  const consentState =
-    withdrawal && !(latest?.created_date > withdrawal.created_date)
-      ? "withdrawn"
-      : latest?.consent === true
-        ? "given"
-        : "not_given";
+  // Nominations made before a withdrawal ended with it. One owner's new
+  // nomination used to bring the old account back at once, so held money could
+  // go out before the owner who withdrew had agreed (found 2026-12-16).
+  const open = nominations.filter(
+    (r) => !withdrawal || r.created_date > withdrawal.created_date,
+  );
+  const effective = open.find((r) => accountReady(r, roster));
+  // Three states, because "never withdrawn" is not the same as "given". After a
+  // withdrawal, consent is back only when every owner has approved an account.
+  const consentState = withdrawal
+    ? effective
+      ? "given"
+      : "withdrawn"
+    : nominations[0]?.consent === true
+      ? "given"
+      : "not_given";
   const consent = consentState === "given";
   return {
     roster,
     account: consent ? effective : null,
     consent,
     consent_state: consentState,
-    pending: nominations.find((r) => !accountReady(r, roster)),
+    // A new nomination exists, and owners still have to approve it.
+    consent_renewing: consentState === "withdrawn" && open.length > 0,
+    open_ids: open.map((r) => r.id),
+    // The last destination money could go to, even if consent has since been
+    // withdrawn or the owners changed: a new destination is compared with it.
+    last_account:
+      nominations.find(
+        (r) => r.cooling_off_ends_at && Date.parse(r.cooling_off_ends_at) <= Date.now(),
+      ) || null,
   };
+}
+
+/**
+ * Hours a newly approved account waits. A different destination always waits,
+ * including after a withdrawal: withdrawing and nominating again used to skip it.
+ * Renewing consent for the same account changes no destination.
+ */
+export function coolingOffHours(row, current) {
+  const last = current.last_account;
+  if (!last || last.id === row.id) return 0;
+  const same = ["account_type", "provider", "account_number"].every(
+    (key) => last[key] === row[key],
+  );
+  return same && !current.consent ? 0 : row.cooling_off_hours;
 }
 
 export async function leasePayoutGuard(app, lease) {

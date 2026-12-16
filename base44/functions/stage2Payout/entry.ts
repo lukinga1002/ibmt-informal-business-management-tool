@@ -7,7 +7,7 @@ import {
   getPolicyRules,
 } from "../../shared/moneyOps.ts";
 import { issueChallenge, attemptOtp } from "../../shared/registration.ts";
-import { PAYMENT_CONSENT, WITHDRAWAL_DISCLOSURE, allRows, payoutFor, walletState } from "../../shared/stage2Payout.ts";
+import { PAYMENT_CONSENT, WITHDRAWAL_DISCLOSURE, allRows, coolingOffHours, payoutFor, walletState } from "../../shared/stage2Payout.ts";
 import { maskPhone } from "../../shared/r7.ts";
 
 export default async function (req) {
@@ -130,6 +130,7 @@ export default async function (req) {
           : {}),
         consent: current.consent,
         consent_state: current.consent_state,
+        consent_renewing: current.consent_renewing,
         consent_disclosure: PAYMENT_CONSENT,
         withdrawal_disclosure: WITHDRAWAL_DISCLOSURE,
         records: records.map((r) => ({
@@ -142,6 +143,8 @@ export default async function (req) {
             : "****" + r.account_number.slice(-4),
           name_check: r.name_check,
           approvals: r.approvals || [],
+          i_nominated: r.nominated_by === user.id,
+          open: current.open_ids.includes(r.id),
           i_approved: (r.approvals || []).some((a) => a.owner_id === user.id),
           cooling_off_ends_at: r.cooling_off_ends_at,
           effective: r.id === current.account?.id,
@@ -237,7 +240,8 @@ export default async function (req) {
         landlord_id: property.landlord_id,
         record_kind: "nomination",
         roster_id: current.roster.id,
-        old_account_id: current.account?.id || null,
+        nominated_by: user.id,
+        old_account_id: current.last_account?.id || null,
         account_type: input.account_type,
         provider,
         account_number: account,
@@ -383,6 +387,9 @@ export default async function (req) {
     }
     if (!owner)
       return fail(403, "FORBIDDEN", "Only an owner can approve their account");
+    // Consent was withdrawn after this nomination: it needs a new one.
+    if (!current.open_ids.includes(row.id))
+      return fail(409, "STALE", "Review current nomination");
     if (row.approvals?.some((a) => a.owner_id === user.id))
       return json({ already_approved: true, simulation: true });
     if (action === "requestOtp") {
@@ -420,6 +427,13 @@ export default async function (req) {
       challenge.purpose !== "joint_payout"
     )
       return fail(403, "FORBIDDEN", "Code belongs to another owner");
+    // Approving is the co-owner's own consent, so it is asked and recorded as
+    // one. The owner who nominated gave theirs with the nomination.
+    const consents = row.nominated_by !== user.id;
+    if (consents && input.consent !== true)
+      return fail(422, "CONSENT_REQUIRED", "Separate payment consent is required");
+    if (consents && cleanText(input.consent_text_version) !== PAYMENT_CONSENT.version)
+      return fail(409, "CONSENT_OUTDATED", "The consent wording changed. Read the current version first");
     // Counted and consumed atomically: one code approves once, and parallel
     // guesses cannot share one attempt.
     const checked = await attemptOtp(db.OtpChallenge, challenge, input.code);
@@ -427,6 +441,16 @@ export default async function (req) {
       return checked.reason === "concurrent_attempt"
         ? fail(409, "OTP_BUSY", "Another attempt with this code is in progress")
         : fail(422, "OTP_INVALID", checked.reason);
+    const language = ["sw", "en"].includes(input.consent_language) ? input.consent_language : null;
+    if (consents)
+      await db.Consent.create({
+        subject_id: user.id,
+        purpose: "payments_through_ibmt",
+        version: PAYMENT_CONSENT.version,
+        granted: true,
+        language,
+        granted_at: new Date().toISOString(),
+      });
     // Approval is one row per owner, so concurrent owners never overwrite each other's decision.
     await db.PayoutAccountChange.create({
       property_id: property.id,
@@ -453,8 +477,7 @@ export default async function (req) {
       ...(all && !row.cooling_off_ends_at
         ? {
             cooling_off_ends_at: new Date(
-              Date.now() +
-                (row.old_account_id ? row.cooling_off_hours : 0) * 3600000,
+              Date.now() + coolingOffHours(row, current) * 3600000,
             ).toISOString(),
             status: "cooling_off",
           }

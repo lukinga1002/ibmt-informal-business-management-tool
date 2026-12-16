@@ -845,7 +845,9 @@
     "ownerUnnamed": "Akaunti haina jina",
     "removeOwner": "Ondoa",
     "ownerEmail": "Barua pepe ya akaunti ya mmiliki mwenza",
-    "findOwner": "Ongeza mmiliki mwenza"
+    "findOwner": "Ongeza mmiliki mwenza",
+    "consentRenewing": "Idhini ya malipo: inasubiri. Itaanza tena pale tu wamiliki wote watakapoidhinisha akaunti mpya na muda wa kusubiri, kama upo, kuisha. Hadi hapo malipo yanarekodiwa tu na kiasi kinachoshikiliwa kinabaki.",
+    "endedByWithdrawal": "Iliisha idhini ilipoondolewa. Pendekeza akaunti tena ili itumike."
   },
   "leaseNew": {
     "loading": "Inapakia uniti…",

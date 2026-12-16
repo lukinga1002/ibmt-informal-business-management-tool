@@ -176,6 +176,8 @@ test("Verified joint owners approve only their own nomination; codes cannot be r
         id,
         challenge_id: b.challenge_id,
         code: b.simulation_code,
+        consent: true,
+        consent_text_version: PAYMENT_CONSENT.version,
       })
     ).status,
     200,
@@ -485,16 +487,20 @@ test("money collected after consent is withdrawn is settled and held, then relea
   assert.equal(res.status, 409, "no release while consent is withdrawn");
   assert.equal(f.records.SimSettlement[0].landlord_state, "held_account", "the hold is preserved");
 
-  // The owner consents again (a new nomination records fresh consent); the old
-  // approved bank account is eligible again, so the held share is released once.
+  // A new nomination alone does not bring the old account back. The held share
+  // is released once the owner has approved the new nomination.
   f.records.PayoutAccountChange.push({ id: "n2", property_id: "p", record_kind: "nomination", roster_id: "r", consent: true,
-    name_check: "mismatch", account_type: "mobile_money", status: "requested", created_date: "2026-11-11T00:00:00Z" });
+    name_check: "matched", account_type: "bank", status: "requested", created_date: "2026-11-11T00:00:00Z" });
   f.records.SimPayment = [{ id: "payment" }];
+  res = await request(payout, { action: "releaseHeld", property_id: "p" });
+  assert.equal(res.status, 409, "no release on a nomination alone");
+  Object.assign(f.records.PayoutAccountChange.at(-1), { status: "cooling_off", cooling_off_ends_at: "2026-11-11T00:00:00Z" });
+  f.records.PayoutAccountChange.push({ id: "a2", property_id: "p", record_kind: "owner_approval", old_account_id: "n2", owner_id: "A", created_date: "2026-11-11T00:00:01Z" });
   res = await request(payout, { action: "releaseHeld", property_id: "p" });
   assert.equal(res.status, 200);
   assert.equal((await res.json()).released, 1);
   assert.equal(f.records.SimSettlement[0].landlord_state, "settled");
-  assert.equal(f.records.SimSettlement[0].released_to, "n");
+  assert.equal(f.records.SimSettlement[0].released_to, "n2");
   res = await request(payout, { action: "releaseHeld", property_id: "p" });
   assert.equal((await res.json()).released, 0);
 });

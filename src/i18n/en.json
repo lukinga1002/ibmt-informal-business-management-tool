@@ -845,7 +845,9 @@
     "ownerUnnamed": "No name on the account",
     "removeOwner": "Remove",
     "ownerEmail": "Co-owner's account email",
-    "findOwner": "Add co-owner"
+    "findOwner": "Add co-owner",
+    "consentRenewing": "Payment consent: waiting. It starts again only when every owner approves the new account and any waiting period ends. Until then, payments are recorded only and held amounts stay held.",
+    "endedByWithdrawal": "Ended when consent was withdrawn. Nominate the account again to use it."
   },
   "leaseNew": {
     "loading": "Loading units…",

@@ -11,6 +11,9 @@
 3. **Payments already started** under consent are completed. If the tenant's money arrives after the withdrawal, the settlement is recorded and the landlord's share is **held** (`held_account`, reason `payment_consent_withdrawn`). An alert is raised. Nothing is dropped.
 4. **Outstanding holds** (`held_limit`, `held_account`) **stay held** while consent is withdrawn: `releaseHeld` refuses with `ACCOUNT_REQUIRED`.
 5. **Consent is restored only through the recorded flow:** the owner nominates an account with the consent box ticked, which writes a new `Consent` record and a nomination.
+   - **Every verified owner must then approve that new nomination.** Each co-owner reads the same wording and ticks their own box, and that is recorded as their own consent. Until then consent stays withdrawn. Nominations from before the withdrawal ended with it.
+   - Renewing the same account needs no new waiting period. A different account always waits, even after a withdrawal.
+   - Changed 2026-12-16. Before, one owner's nomination brought the old account back at once and released held money to it, even if the other owner was the one who withdrew. Withdrawing first also skipped the waiting period for a new account. Tests: `tests/stage2-consent-renewal.test.mjs`.
    - A held share is released only to an account that is then eligible: approved by every verified owner, name check matched or reviewed, and past cooling-off.
    - Each held share is released **once** (conditional update on its held state).
 6. **A reversed payment's held share is never released;** the hold is cancelled.

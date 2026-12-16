@@ -6,6 +6,10 @@
       "type": "string",
       "description": "Version of the payment consent wording accepted"
     },
+    "nominated_by": {
+      "type": "string",
+      "description": "Owner who nominated the account and consented in the same step"
+    },
     "consent_language": {
       "type": "string",
       "description": "Language the consent wording was shown in (sw or en)"

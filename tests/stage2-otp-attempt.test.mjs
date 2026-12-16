@@ -122,7 +122,7 @@ test("stage2Payout: five simultaneous approvals with one code record one approva
     PayoutAccountChange: [
       { id: "R1", property_id: "P1", record_kind: "verified_roster", owners, created_date: "2026-11-12T00:00:00.000Z" },
       {
-        id: "N1", property_id: "P1", record_kind: "nomination", roster_id: "R1", status: "requested",
+        id: "N1", property_id: "P1", record_kind: "nomination", roster_id: "R1", status: "requested", nominated_by: "L1",
         account_type: "mobile_money", account_number: "0712000222", name_check: "mismatch", consent: true,
         cooling_off_hours: 48, created_date: "2026-11-12T01:00:00.000Z",
       },
