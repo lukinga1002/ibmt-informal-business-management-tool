@@ -113,7 +113,7 @@
     "find": "Tafuta nyumba",
     "lease": "Mkataba",
     "taxStatement": "Taarifa ya kodi",
-    "mandates": "Mandate za wakala",
+    "mandates": "Mamlaka ya mawakala",
     "listings": "Matangazo",
     "agentLicences": "Leseni za mawakala",
     "pay": "Lipa kodi",
@@ -870,7 +870,7 @@
     "saving": "Inahifadhi…",
     "save": "Hifadhi mkataba",
     "termsTitle": "Masharti yatakayowekwa",
-    "termsBody": "Yanatoka kwenye template ya kawaida ya mkataba. Hati ya mkataba yenyewe imeandikwa kwa Kiswahili na Kiingereza.",
+    "termsBody": "Yanatoka kwenye kiolezo cha kawaida cha mkataba. Hati ya mkataba yenyewe imeandikwa kwa Kiswahili na Kiingereza.",
     "termsHint": "Bonyeza “Onyesha masharti” kusoma maneno ya mkataba kabla ya kuhifadhi.",
     "documentText": "Maandishi ya hati ya mkataba"
   },
@@ -878,7 +878,7 @@
     "kicker": "Mikataba ya kodi",
     "title": "Mikataba",
     "lede": "Mkataba wa kawaida kwa Kiswahili na Kiingereza, unaosainiwa kwa namba ya kila upande.",
-    "templateNote": "Template ya awali, inasubiri ukaguzi wa kisheria",
+    "templateNote": "Kiolezo cha awali, kinasubiri ukaguzi wa kisheria",
     "new": "Mkataba mpya",
     "mine": "Mikataba yangu",
     "activeWhen": "Mkataba unakuwa hai pale sahihi zote mbili zinapokuwepo.",
@@ -948,7 +948,7 @@
     "listBody": "Mikataba ambayo wewe ni mwenye nyumba au mpangaji.",
     "none": "Hakuna mkataba uliofunguliwa bado.",
     "legalTitle": "Ukaguzi wa kisheria",
-    "legalBody": "Maneno ya mkataba ni template ya kawaida ya awali. Yanasubiri ukaguzi wa kisheria kabla ya kutumika kama mkataba rasmi wa kisheria."
+    "legalBody": "Maneno ya mkataba ni kiolezo cha kawaida cha awali. Yanasubiri ukaguzi wa kisheria kabla ya kutumika kama mkataba rasmi wa kisheria."
   },
   "payoutsPage": {
     "kicker": "Fedha",

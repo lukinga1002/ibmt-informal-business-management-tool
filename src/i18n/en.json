@@ -387,7 +387,7 @@
     "tenantBody": "Find a registered home, keep your lease, record your rent, and hold the record that shows what you paid.",
     "councilBody": "See registered units, verified ownership and licensed agents in your area. Commissioners get read-only figures.",
     "verifyBody": "Check a lease, a rent record or an agent licence by its reference. No personal details are needed to check.",
-    "verifyTitle": "Hakiki — check a record",
+    "verifyTitle": "Verify a record",
     "verifyLede": "Enter a lease, rent-record or agent-licence reference to see what is publicly confirmable.",
     "verifyCta": "Verify",
     "verifyPlaceholder": "e.g. IBMT-UNIT-2026-002315",

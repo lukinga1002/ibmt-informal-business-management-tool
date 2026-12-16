@@ -185,3 +185,19 @@ test("no string is left identical in English and Swahili except proper names", (
   const leaks = [...enKeys].filter(([k, v]) => swKeys.get(k) === v && !SAME_IN_BOTH.has(k)).map(([k, v]) => `${k}=${v}`);
   assert.deepEqual(leaks, []);
 });
+
+// English product words that crept into Swahili text. Placeholders like {code} are fine.
+test("Swahili text does not borrow English product words", () => {
+  const borrowed = /\b(template|mandates?|broker|tenancy|tenancies|units|payout|settlement|lease|tenant|landlord|dashboard|pending|approved|submit|upload|download|consent|privacy)\b/i;
+  const leaks = [...swKeys].filter(([, v]) => borrowed.test(v.replace(/\{[^}]+\}/g, ""))).map(([k, v]) => `${k}=${v}`);
+  assert.deepEqual(leaks, []);
+});
+
+// Swahili words left in English text. "Anwani ya Makazi" is the name of the
+// national address system and "Mtaa" is an administrative unit: proper names.
+test("English text does not carry Swahili words", () => {
+  const swahili = /\b(ya|na|wa|kwa|za|hakuna|taarifa|mpangaji|nyumba|kodi|halmashauri|tafadhali|hii|kwenye|bado|yako|namba|malipo|mkataba|ingia|sajili|hakiki|uniti|wakala|dalali|majaribio|mwenye|jina|simu|leseni)\b/i;
+  const names = /Anwani ya Makazi/g;
+  const leaks = [...enKeys].filter(([, v]) => swahili.test(v.replace(names, "").replace(/\{[^}]+\}/g, ""))).map(([k, v]) => `${k}=${v}`);
+  assert.deepEqual(leaks, []);
+});
