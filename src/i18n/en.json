@@ -126,7 +126,8 @@
     "handover": "Delivery and handover",
     "dataRights": "Privacy and data rights",
     "menu": "Menu",
-    "openWorkspace": "Open workspace"
+    "openWorkspace": "Open workspace",
+    "signOut": "Sign out"
   },
   "states": {
     "loadingTitle": "Loading record",
@@ -413,7 +414,9 @@
     "step4Body": "Where something does not add up, an authorised officer reviews it. Nothing is automatic.",
     "ctaTitle": "Start where you are",
     "ctaBody": "Landlords can register a unit. Tenants can look for a registered home. Anyone can check a record by its reference.",
-    "footnote": "This is the interface layer of IBMT. Business records, tax policy and payments are owned by the IBMT backend and are not simulated as complete here."
+    "footnote": "This is the interface layer of IBMT. Business records, tax policy and payments are owned by the IBMT backend and are not simulated as complete here.",
+    "accessSignedInAs": "Signed in as {who}. The code checks this account. It does not switch accounts.",
+    "accessNotYou": "Wrong account? Sign out"
   },
   "verify": {
     "title": "Verify a record",

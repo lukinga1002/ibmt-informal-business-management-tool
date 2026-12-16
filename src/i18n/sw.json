@@ -126,7 +126,8 @@
     "handover": "Uwasilishaji kwa backend",
     "dataRights": "Faragha na haki za data",
     "menu": "Menyu",
-    "openWorkspace": "Fungua eneo la kazi"
+    "openWorkspace": "Fungua eneo la kazi",
+    "signOut": "Toka"
   },
   "states": {
     "loadingTitle": "Inapakia kumbukumbu",
@@ -413,7 +414,9 @@
     "step4Body": "Pale kitu hakilingani, afisa aliyeidhinishwa anakipitia. Hakuna kinachofanyika kiotomatiki.",
     "ctaTitle": "Anza kutoka ulipo",
     "ctaBody": "Mwenye nyumba anaweza kusajili kitengo. Mpangaji anaweza kutafuta nyumba iliyosajiliwa. Mtu yeyote anaweza kuhakiki kumbukumbu kwa namba yake.",
-    "footnote": "Hii ni safu ya kiolesura ya IBMT. Kumbukumbu za biashara, sera ya kodi na malipo vinamilikiwa na backend ya IBMT na havijaiga kukamilika hapa."
+    "footnote": "Hii ni safu ya kiolesura ya IBMT. Kumbukumbu za biashara, sera ya kodi na malipo vinamilikiwa na backend ya IBMT na havijaiga kukamilika hapa.",
+    "accessSignedInAs": "Umeingia kama {who}. Namba inathibitisha akaunti hii. Haibadilishi akaunti.",
+    "accessNotYou": "Akaunti si sahihi? Toka"
   },
   "verify": {
     "title": "Thibitisha kumbukumbu",

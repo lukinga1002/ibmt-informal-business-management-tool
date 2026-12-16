@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Bell, Check, Menu, Moon, Settings, Sun } from 'lucide-react';
+import { Bell, Check, LogOut, Menu, Moon, Settings, Sun } from 'lucide-react';
+import { useAuth } from '@/lib/AuthContext';
 import { useT } from '@/i18n/I18nContext';
 import { useIBMT } from '@/api/IBMTContext';
 import { useIBMTMutation, useIBMTQuery } from '@/api/hooks';
@@ -74,6 +75,7 @@ export default function TopBar({ onOpenNav }) {
   const { t, tt, lang } = useT();
   const { session, sessionState, role, theme, setTheme } = useIBMT();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const { logout } = useAuth();
 
   return (
     <header className="ibmt-no-print sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur">
@@ -115,6 +117,9 @@ export default function TopBar({ onOpenNav }) {
             <Settings className="h-4 w-4" aria-hidden="true" />
           </Button>
           <RoleSwitcher />
+          <Button type="button" variant="outline" className="ibmt-tap-square px-0" aria-label={t('nav.signOut')} title={t('nav.signOut')} onClick={() => logout(true)}>
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+          </Button>
         </div>
       </div>
 

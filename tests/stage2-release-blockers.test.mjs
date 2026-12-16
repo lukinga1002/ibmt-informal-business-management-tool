@@ -286,3 +286,12 @@ test("consent rows cannot be written from the browser", () => {
   const desk = readFileSync(new URL("../base44/functions/privacyDesk/entry.ts", import.meta.url), "utf8");
   assert.doesNotMatch(desk, /Consent\.update\(/, "the privacy desk never edits a consent row");
 });
+
+test("every workspace can sign out, and the entry code names the account it checks", () => {
+  const top = readFileSync(new URL("../src/components/shell/TopBar.jsx", import.meta.url), "utf8");
+  assert.match(top, /logout\(true\)/);
+  assert.match(top, /t\('nav\.signOut'\)/);
+  const entry = readFileSync(new URL("../src/components/public/EntryCode.jsx", import.meta.url), "utf8");
+  assert.match(entry, /landing\.accessSignedInAs/);
+  assert.match(entry, /landing\.accessNotYou/);
+});

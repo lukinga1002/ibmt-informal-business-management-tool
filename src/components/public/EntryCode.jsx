@@ -16,7 +16,7 @@ import Notice from '@/components/ibmt/Notice';
  */
 export default function EntryCode({ entry, onOpened, onBack }) {
   const { t } = useT();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [step, setStep] = useState({ status: 'idle' });
   const [channel, setChannel] = useState(null);
   const [code, setCode] = useState('');
@@ -165,6 +165,12 @@ export default function EntryCode({ entry, onOpened, onBack }) {
 
   return shell(
     <>
+      <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground" data-testid="entry-signed-in-as">
+        {t('landing.accessSignedInAs', { who: user.full_name || user.email })}{' '}
+        <button type="button" onClick={() => logout(true)} className="font-semibold text-navy underline-offset-2 hover:underline">
+          {t('landing.accessNotYou')}
+        </button>
+      </p>
       <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
         {data.channel === 'phone'
           ? t('landing.accessSentPhone', { to: data.to })
