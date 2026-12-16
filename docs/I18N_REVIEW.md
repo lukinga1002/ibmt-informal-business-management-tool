@@ -48,5 +48,23 @@ The reviewer fills `reviewer_ok` (yes/no) and `reviewer_suggestion`. Changes go 
 
 ## Evidence
 
+### Live check on the test app — 2026-12-16, build c5d50e9
+
+Method: on each screen, every visible text node is tested for common words of the language **not** selected. Elements that carry their own `lang` attribute (the signed lease clauses) and form inputs are skipped. Run signed in, read-only.
+
+| Screens | SW: text nodes / leaks | EN: text nodes / leaks |
+| --- | --- | --- |
+| Landlord workspace, portfolio, tenancies, money, new lease, tax, mandates, listings, cases, payouts, register, Pangisha, migrate, privacy, my leases, leases list (16) | 0 leaks | 0 leaks |
+| Signed lease detail | 80 / 0 | 80 / 0 |
+
+Hits that are correct by design, not leaks: an admin-typed decision reason on a synthetic record (user-entered content is kept as written), the template version reference `lease-2026.1-draft`, and the proper name "Anwani ya Makazi".
+
+- **Switch in place:** on the signed lease, the on-screen EN button changed the whole interface (80 nodes, no Swahili left), and the stored choice changed to `en`.
+- **Document wording preserved:** the 22 clause paragraphs (11 EN, 11 SW) were identical before and after the switch.
+- **Mobile 375 px (SW):** no horizontal overflow, no leaks.
+- **Earlier (2026-11-12, build 5f79f41):** public pages in both languages, and a consent grant in EN then a withdrawal in SW that persisted after a reload, with `<html lang>` and the tab title following the choice.
+- **Not covered:** the Base44-hosted sign-in page (`/login`) is platform-controlled and English only.
+
+
 - `node --test tests/*.test.mjs` with `RELEASE_GATE=1`: all pass, none skipped.
 - Browser evidence (EN and SW, mobile 375px and desktop, both signing parties) is recorded in the release evidence matrix.
