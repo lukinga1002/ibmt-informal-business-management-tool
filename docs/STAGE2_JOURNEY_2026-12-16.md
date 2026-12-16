@@ -25,10 +25,29 @@ Synthetic test app only, build `f208997`. Each account was signed in by the foun
 6. A split refusal (shortfall) reaches the screen only as "Something went wrong".
 7. The admin types raw user IDs to verify owners and a raw tenancy ID to start a payment.
 
+## Fixes
+
+Tests: `tests/stage2-journey-defects.test.mjs`. Each one failed on the old code first.
+
+| Defect | Fix |
+| --- | --- |
+| 1 | A repeated message records nothing. A different provider reference on a paid payment is refused and raises an alert |
+| 2 | "Started" comes from the tenancy record. A missing record is created. A failure is shown on the lease, and either party can retry. Another tenant's active tenancy is never taken over, and an ended one is never restarted |
+| 3 | Three states: given, withdrawn, not given. With no consent in force, a payment is record-only |
+| 4 | Full wording in both languages, sent by the server and recorded by version (`STAGE2_CONSENT_WITHDRAWAL_POLICY.md`) |
+| 5 | For a registered tenancy, commission follows the signed mandate and is due on the first payment of a new tenancy only. The browser cannot add or skip it |
+| 6 | Refusals carry their own code, message and amount |
+| 7 | Tenancies are picked from a list. Owners are pre-filled or found by exact email; phones are still typed from the documents |
+
+**Also found and fixed: double credit.** The payment's state was claimed before the ledger was written. A second success message arriving in between read an empty ledger and credited the landlord again: 228,000 instead of 114,000 in the test. Checking and writing now happen under one claim. The live check above sent its repeats after the first had finished, so it did not show this.
+
+**Known limit:** two unpaid payments started on the same new tenancy would each carry the commission, because only a succeeded payment counts as the first.
+
+Payment 000008 keeps its altered success time as evidence of defect 1.
+
 ## Not covered here
 
 - Registration and verification were not repeated in this run; the unit was already verified.
 - Phone width for this journey, and a complete run in each language (screens were mixed EN and SW).
-- Two first-time success messages arriving at the same moment.
 - Council bill, invoice and three-way reconciliation for this payment.
 - Release of the held payouts on SIM-002.

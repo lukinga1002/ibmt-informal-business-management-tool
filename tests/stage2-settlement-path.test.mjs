@@ -41,7 +41,7 @@ function world() {
   };
   let sequence = 0;
   const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
-  const matches = (row, query) => Object.entries(query).every(([k, v]) => (v && typeof v === "object" && !Array.isArray(v) ? true : row[k] === v));
+  const matches = (row, query) => Object.entries(query).every(([k, v]) => (v && typeof v === "object" && !Array.isArray(v) ? true : v === null ? row[k] == null : row[k] === v));
   const handler = (name, scope) => ({
     get: async (id) => {
       await tick();
@@ -113,6 +113,6 @@ test("someone who is not a party to the tenancy still cannot start a payment on 
   const { client } = world();
   globalThis.stage2TestClient = client({ id: "U", role: "user" });
   const res = await call({ action: "initiate", tenancy_id: "ten", monthly_rent: 500000, rent_total: 500000, months: 1, new_tenancy: false, deposit_amount: 0 });
-  assert.equal(res.status, 500);
+  assert.equal(res.status, 403);
   assert.match(res.body.message, /not yours/);
 });

@@ -663,7 +663,15 @@
       "unit_id": "unit",
       "units": "units",
       "ward": "ward"
-    }
+    },
+    "TENANCY_NOT_STARTED": "The tenancy could not be started. Your signatures are saved. Try again, or contact support if it keeps failing.",
+    "CONSENT_OUTDATED": "The consent wording has changed. Reload the page, read it, then try again.",
+    "WHOLE_AMOUNTS": "Use whole shillings and whole months. The rent must be more than zero.",
+    "SPLIT_SHORTFALL": "The deductions are TZS {shortfall} more than the rent, so nothing would be left for the landlord. Cover more months, or check the rates.",
+    "TENANCY_NOT_ACTIVE": "This tenancy has not started. Both parties must sign the lease first.",
+    "RENT_MISMATCH": "The amount must equal the registered monthly rent times the number of months.",
+    "COUNCIL_MISMATCH": "The council you chose is not the council of this unit.",
+    "FEE_APPROVAL_REQUIRED": "Two people must approve the current council fee first."
   },
   "labels": {
     "method": {
@@ -796,7 +804,6 @@
     "legacyName": "Property for existing units",
     "legacyUnits": "Unit IDs separated by semicolons (reviewed grouping)",
     "linkUnits": "Link reviewed existing units",
-    "rosterLabel": "Verified owners (user ID,phone; user ID,phone)",
     "verifyRoster": "Verify owner roster",
     "rosterFirst": "A reviewer must verify the owners and their phones first.",
     "type": "Type",
@@ -805,7 +812,7 @@
     "provider": "Provider",
     "accountNumber": "Account number",
     "accountName": "Account name",
-    "consent": "I consent to payments through IBMT (simulation), version 1.",
+    "consent": "I have read this and I agree to payments through IBMT for this property.",
     "nominate": "Nominate account",
     "withdraw": "Withdraw consent",
     "consentGiven": "Payment consent: given.",
@@ -828,7 +835,17 @@
     "youApproved": "You have approved this account.",
     "requestOtp": "Request my code",
     "simulatedCode": "Simulation · code {code} sent to {to}",
-    "code": "Code"
+    "code": "Code",
+    "consentTitle": "Before you agree to payments through IBMT",
+    "consentVersion": "Wording version: {version}",
+    "consentNotGiven": "Payment consent: not given. No payment goes through IBMT for this property until an owner agrees and nominates an account.",
+    "rosterTitle": "Verified owners",
+    "rosterBody": "Check each owner and the phone number on their documents. Codes go to these numbers.",
+    "ownerPhone": "Verified phone for {name}",
+    "ownerUnnamed": "No name on the account",
+    "removeOwner": "Remove",
+    "ownerEmail": "Co-owner's account email",
+    "findOwner": "Add co-owner"
   },
   "leaseNew": {
     "loading": "Loading units…",
@@ -917,7 +934,12 @@
     "codeNote": "Only you can see this code. It expires {when}.",
     "enterCode": "Enter the signing code",
     "signing": "Signing…",
-    "sign": "Sign the lease"
+    "sign": "Sign the lease",
+    "notStartedTitle": "Signed, but the tenancy has not started",
+    "notStartedBody": "Both signatures are saved. The tenancy record was not opened, so rent cannot be recorded yet.",
+    "start": "Start the tenancy",
+    "starting": "Starting…",
+    "endedBody": "This tenancy has ended."
   },
   "leaseDoc": {
     "draftLabel": "DRAFT – awaiting legal review",
@@ -1031,8 +1053,28 @@
   "split": {
     "councilsFailed": "Could not load the councils.",
     "recordOnly": "Stage 1 (record only)",
-    "tenancyId": "Registered tenancy ID",
-    "partnerRate": "Partner {rate}%"
+    "partnerRate": "Partner {rate}%",
+    "tenancy": "Tenancy",
+    "noTenancy": "None (estimate only)",
+    "tenancyOption": "{unit} · {ward} · TZS {rent} a month",
+    "tenancyHint": "Rent and council come from the signed lease.",
+    "fromTenancy": "From the tenancy",
+    "tenanciesFailed": "Could not load the tenancies.",
+    "firstPayment": "First payment of a new tenancy",
+    "withAgent": "The unit has an agent",
+    "factsAgent": "This unit has an agent with a signed agreement.",
+    "factsNoAgent": "This unit has no agent, so there is no commission.",
+    "factsFirst": "This is the first payment of a new tenancy.",
+    "factsLater": "This is not the first payment of a new tenancy, so there is no commission or deposit.",
+    "ratesSource": "Simulation rates from the council and the platform policy",
+    "basis": {
+      "registered_rent": "on the registered rent",
+      "month_share": "share of one month's rent",
+      "not_first": "not a new tenancy: no commission",
+      "no_agent": "no agent on this unit",
+      "rent_only": "on the rent only",
+      "remainder": "rent less the lines above"
+    }
   },
   "wardVerify": {
     "filter": {

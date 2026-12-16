@@ -198,6 +198,14 @@
     },
     "payout_state": {
       "type": "string"
+    },
+    "settling_lock": {
+      "type": "string",
+      "description": "Held while one callback writes the ledger and settlement, so two cannot both credit"
+    },
+    "settling_lock_at": {
+      "type": "string",
+      "format": "date-time"
     }
   },
   "required": [

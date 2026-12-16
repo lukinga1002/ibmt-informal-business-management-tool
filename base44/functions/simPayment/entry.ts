@@ -1,5 +1,5 @@
 import { recordSettlement } from '../../shared/stage2Settlement.ts';
-import { leasePayoutGuard } from '../../shared/stage2Payout.ts';
+import { allRows, leasePayoutGuard } from '../../shared/stage2Payout.ts';
 import { settlementRules } from '../../shared/settlementRules.ts';
 import { feeEvidence } from '../../shared/councilFee.ts';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
@@ -19,6 +19,9 @@ import {
   wholeTZS,
 } from '../../shared/r7.ts';
 import { trustedMe } from '../../shared/trustedRole.ts';
+import { RuleError } from '../../shared/ruleError.ts';
+import { paymentFacts } from '../../shared/paymentFacts.ts';
+import { ClaimBusyError, withRecordClaim } from '../../shared/recordClaim.ts';
 
 /**
  * SIMULATED payment engine. Stages 2 and 3 are simulation only: the partner is
@@ -134,6 +137,24 @@ export default async function (req) {
     const policyRates = ratesFromRule(rule);
     const context = ['quote','initiate'].includes(action)
       ? await settlementRules(base44,user,payload,rule) : null;
+    const facts = context ? await paymentFacts(base44.asServiceRole.entities, payload) : null;
+
+    if (action === 'tenancies') {
+      // For the simulation form, so nobody types a tenancy id. No names: the unit
+      // and ward are enough to pick one.
+      if (!isAdmin) return fail(403, 'FORBIDDEN', 'Only the platform admin lists tenancies here');
+      const rows = await allRows(base44.asServiceRole.entities.Tenancy, { status: 'active' });
+      return json({
+        tenancies: rows.map((row) => ({
+          id: row.id,
+          unit_ref: row.unit_ref || null,
+          ward: row.ward || null,
+          rent_amount: wholeTZS(row.rent_amount),
+          start_date: row.start_date || null,
+          end_date: row.end_date || null,
+        })),
+      });
+    }
 
     if (action === 'quote') {
       const stage = context.stage;
@@ -142,7 +163,8 @@ export default async function (req) {
         rent_total: payload.rent_total,
         monthly_rent: payload.monthly_rent,
         months: payload.months,
-        new_tenancy: payload.new_tenancy,
+        new_tenancy: facts.new_tenancy,
+        has_agent: facts.has_agent,
         deposit_amount: payload.deposit_amount,
         stage,
         rates,
@@ -150,9 +172,9 @@ export default async function (req) {
       return json({
         simulation: true,
         split,
+        facts,
         rates_used: rates,
         fee_status: context.approved ? 'in_force' : 'proposed',
-        rates_source: 'Council / PolicyRule · Simulation / Majaribio',
         policy_version: rule ? rule.version : null,
       });
     }
@@ -172,7 +194,8 @@ export default async function (req) {
         rent_total: payload.rent_total,
         monthly_rent: payload.monthly_rent,
         months: payload.months,
-        new_tenancy: payload.new_tenancy,
+        new_tenancy: facts.new_tenancy,
+        has_agent: facts.has_agent,
         deposit_amount: payload.deposit_amount,
         stage,
         rates,
@@ -335,8 +358,13 @@ export default async function (req) {
           return fail(409,'TERMS_CHANGED','Council fee approvals changed; obtain a new quote');
       }
       // 4. One place decides whether the move exists.
+      // A message for a payment already in that state is a repeat. It records
+      // nothing: rewriting it moved succeeded_at (found 2026-12-16). Another
+      // provider reference on a paid payment may be a second payment by the
+      // tenant, so that one is refused and goes to the alert queue.
       const path = statePath(payment.state, claimedStatus);
-      if (!path) {
+      const repeat = Boolean(path) && path.length === 0;
+      if (!path || (repeat && payment.provider_reference && payment.provider_reference !== providerReference)) {
         await raiseAlert(base44, {
           payment_id: payment.id,
           provider_reference: providerReference,
@@ -362,16 +390,16 @@ export default async function (req) {
         provider_status_check: statusCheck,
         callback_received_at: new Date().toISOString(),
       };
-      if (claimedStatus === 'succeeded') update.succeeded_at = new Date().toISOString();
+      if (claimedStatus === 'succeeded') update.succeeded_at = update.callback_received_at;
 
       // A single-record claim. Base44 has no row locks, so the write only
       // applies while the state still matches what this callback read: a second
       // callback arriving at the same moment matches nothing and credits nothing.
-      const claim = await base44.asServiceRole.entities.SimPayment.updateMany(
+      const claim = repeat ? null : await base44.asServiceRole.entities.SimPayment.updateMany(
         { id: payment.id, state: payment.state },
         { $set: update },
       );
-      if (!claim || !claim.updated) {
+      if (!repeat && (!claim || !claim.updated)) {
         await raiseAlert(base44, {
           payment_id: payment.id,
           provider_reference: providerReference,
@@ -382,63 +410,74 @@ export default async function (req) {
         return fail(409, 'CONCURRENT_UPDATE', 'The payment changed while this callback was handled. Nothing was credited.');
       }
 
-      // 5. Credit only on success, once.
+      // 5. Credit only on success, once. The claim above changes the state before
+      // the ledger is written, so a repeat arriving in between used to read an
+      // empty ledger and credit the landlord twice (found 2026-12-16). Checking
+      // and writing now happen under one claim on the payment. A repeat that
+      // finds the work unfinished completes it, with the original success time.
       let creditsWritten = 0;
       let balanced = null;
       if (claimedStatus === 'succeeded') {
-        const existing = await ledgerFor(base44, payment.id);
-        if (existing.length) {
-          creditsWritten = 0;
-          balanced = true;
-        } else {
-          const split = {
-            runs: payment.stage !== STAGE.stage1,
-            rent_total: wholeTZS(payment.rent_total),
-            tenant_pays: wholeTZS(payment.tenant_pays),
-            deposit: wholeTZS(payment.deposit_amount),
-            lines: Array.isArray(payment.split_lines) ? payment.split_lines : [],
-          };
-          const group = buildSettlementLedger(split, payment.id);
-          if (!group.balanced) {
-            await raiseAlert(base44, {
-              payment_id: payment.id,
-              kind: 'state_violation',
-              detail: 'The ledger group did not balance, so nothing was written',
-              observed: { debits: group.debits, credits: group.credits },
-            });
-            return fail(409, 'UNBALANCED_LEDGER', 'The ledger group did not balance. Nothing was written.');
-          }
-          const groupId = `${payment.id}-${Date.now()}`;
-          await base44.asServiceRole.entities.LedgerEntry.bulkCreate(
-            group.lines.map((line) => ({
-              payment_id: payment.id,
-              group_id: groupId,
-              posting: line.posting,
-              account: line.account,
-              side: line.side,
-              amount: wholeTZS(line.amount),
-              currency: 'TZS',
-              actor_id: user.id,
-              actor_role: 'payment_engine',
-              simulation: true,
-              recorded_at: new Date().toISOString(),
-            })),
-          );
-          creditsWritten = group.lines.length;
-          balanced = group.balanced;
-        }
+        const outcome = await withRecordClaim(
+          base44.asServiceRole.entities.SimPayment,
+          payment.id,
+          { lock: 'settling_lock', at: 'settling_lock_at' },
+          async () => {
+            const existing = await ledgerFor(base44, payment.id);
+            if (existing.length) {
+              creditsWritten = 0;
+              balanced = true;
+            } else {
+              const split = {
+                runs: payment.stage !== STAGE.stage1,
+                rent_total: wholeTZS(payment.rent_total),
+                tenant_pays: wholeTZS(payment.tenant_pays),
+                deposit: wholeTZS(payment.deposit_amount),
+                lines: Array.isArray(payment.split_lines) ? payment.split_lines : [],
+              };
+              const group = buildSettlementLedger(split, payment.id);
+              if (!group.balanced) {
+                await raiseAlert(base44, {
+                  payment_id: payment.id,
+                  kind: 'state_violation',
+                  detail: 'The ledger group did not balance, so nothing was written',
+                  observed: { debits: group.debits, credits: group.credits },
+                });
+                return { refused: fail(409, 'UNBALANCED_LEDGER', 'The ledger group did not balance. Nothing was written.') };
+              }
+              const groupId = `${payment.id}-${Date.now()}`;
+              await base44.asServiceRole.entities.LedgerEntry.bulkCreate(
+                group.lines.map((line) => ({
+                  payment_id: payment.id,
+                  group_id: groupId,
+                  posting: line.posting,
+                  account: line.account,
+                  side: line.side,
+                  amount: wholeTZS(line.amount),
+                  currency: 'TZS',
+                  actor_id: user.id,
+                  actor_role: 'payment_engine',
+                  simulation: true,
+                  recorded_at: new Date().toISOString(),
+                })),
+              );
+              creditsWritten = group.lines.length;
+              balanced = group.balanced;
+            }
+            try {
+              const settlement=await recordSettlement(base44,repeat?payment:{...payment,...update});
+              if(settlement && settlement.landlord_state!==payment.payout_state)await base44.asServiceRole.entities.SimPayment.update(payment.id,{payout_state:settlement.landlord_state});
+            } catch {
+              await raiseAlert(base44,{payment_id:payment.id,kind:'state_violation',detail:'Simulation settlement incomplete after callback. Review ledger and retry the same signed callback.'});
+              return { refused: fail(409,'SETTLEMENT_REVIEW','Simulated settlement needs review; no real funds moved') };
+            }
+            return {};
+          },
+        );
+        if (outcome.refused) return outcome.refused;
       }
 
       const updated = await base44.asServiceRole.entities.SimPayment.get(payment.id);
-      if (claimedStatus === 'succeeded') {
-        try {
-          const settlement=await recordSettlement(base44,{...payment,...update});
-          if(settlement)await base44.asServiceRole.entities.SimPayment.update(payment.id,{payout_state:settlement.landlord_state});
-        } catch {
-          await raiseAlert(base44,{payment_id:payment.id,kind:'state_violation',detail:'Simulation settlement incomplete after callback. Review ledger and retry the same signed callback.'});
-          return fail(409,'SETTLEMENT_REVIEW','Simulated settlement needs review; no real funds moved');
-        }
-      }
       return json({
         payment: shape(updated),
         credits_written: creditsWritten,
@@ -505,6 +544,8 @@ export default async function (req) {
 
     return fail(422, 'VALIDATION', 'Unknown simulated payment action');
   } catch (error) {
+    if (error instanceof RuleError) return fail(error.status, error.ruleCode, error.message, error.fields);
+    if (error instanceof ClaimBusyError) return fail(409, error.code, error.message);
     return fail(500, 'SERVER', error && error.message ? error.message : 'Unexpected error');
   }
 }

@@ -53,7 +53,7 @@ export async function recordSettlement(app, payment) {
     ),
     settled_at: payment.succeeded_at,
     held_reason: heldForAccount
-      ? (payout.consent ? "no_eligible_payout_account" : "payment_consent_withdrawn")
+      ? (payout.consent_state === "withdrawn" ? "payment_consent_withdrawn" : "no_eligible_payout_account")
       : null,
     fee_revision_id: terms.id,
     income: {
@@ -69,7 +69,7 @@ export async function recordSettlement(app, payment) {
       state: "open",
       detail:
         "Simulation: landlord share held because the property has no eligible payout account or consent was withdrawn after the payment started",
-      observed: { settlement_id: settlement.id, consent: payout.consent },
+      observed: { settlement_id: settlement.id, consent: payout.consent_state },
     });
   return settlement;
 }

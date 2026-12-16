@@ -7,7 +7,7 @@ import {
   getPolicyRules,
 } from "../../shared/moneyOps.ts";
 import { issueChallenge, attemptOtp } from "../../shared/registration.ts";
-import { WITHDRAWAL_DISCLOSURE, allRows, payoutFor, walletState } from "../../shared/stage2Payout.ts";
+import { PAYMENT_CONSENT, WITHDRAWAL_DISCLOSURE, allRows, payoutFor, walletState } from "../../shared/stage2Payout.ts";
 import { maskPhone } from "../../shared/r7.ts";
 
 export default async function (req) {
@@ -95,6 +95,19 @@ export default async function (req) {
     if (!admin && property.landlord_id !== user.id && !owner)
       return fail(403, "FORBIDDEN", "Property owner required");
     const action = cleanText(input.action);
+    const person = async (id) => {
+      const row = await db.User.get(id).catch(() => null);
+      return { owner_id: id, name: row?.full_name || null, email: row?.email || null };
+    };
+    if (action === "findOwner") {
+      // One exact address at a time: a reviewer confirms a co-owner they already
+      // know, and cannot browse the people registered on the platform.
+      if (!admin) return fail(403, "FORBIDDEN", "Platform reviewer required");
+      const email = cleanText(input.email).toLowerCase();
+      const match = email ? (await allRows(db.User, { email }))[0] : null;
+      if (!match) return fail(404, "NOT_FOUND", "No account uses that email");
+      return json({ owner: { owner_id: match.id, name: match.full_name || null, email: match.email }, simulation: true });
+    }
     if (action === "read") {
       const records = await allRows(db.PayoutAccountChange, {
         property_id: property.id,
@@ -107,7 +120,17 @@ export default async function (req) {
           owner_id: o.owner_id,
           phone: maskPhone(o.contact_phone),
         })),
+        // Names for the reviewer's owner list, so nobody has to type a user id.
+        ...(admin
+          ? {
+              reviewer_owners: await Promise.all(
+                (current.roster?.owners?.map((o) => o.owner_id) || [property.landlord_id]).map(person),
+              ),
+            }
+          : {}),
         consent: current.consent,
+        consent_state: current.consent_state,
+        consent_disclosure: PAYMENT_CONSENT,
         withdrawal_disclosure: WITHDRAWAL_DISCLOSURE,
         records: records.map((r) => ({
           id: r.id,
@@ -176,6 +199,8 @@ export default async function (req) {
           "CONSENT_REQUIRED",
           "Separate payment consent is required",
         );
+      if (cleanText(input.consent_text_version) !== PAYMENT_CONSENT.version)
+        return fail(409, "CONSENT_OUTDATED", "The consent wording changed. Read the current version first");
       const account = cleanText(input.account_number),
         name = cleanText(input.account_name),
         provider = cleanText(input.provider);
@@ -223,9 +248,9 @@ export default async function (req) {
             ? "matched"
             : "mismatch",
         consent: true,
-        consent_version: "stage2-payments-1",
+        consent_version: PAYMENT_CONSENT.version,
         // Wording version and the language it was shown in, as accepted.
-        consent_text_version: cleanText(input.consent_text_version) || "stage2-payments-1",
+        consent_text_version: PAYMENT_CONSENT.version,
         consent_language: ["sw", "en"].includes(input.consent_language) ? input.consent_language : null,
         approvals: [],
         cooling_off_hours: hours,
@@ -236,7 +261,7 @@ export default async function (req) {
       await db.Consent.create({
         subject_id: user.id,
         purpose: "payments_through_ibmt",
-        version: "stage2-payments-1",
+        version: PAYMENT_CONSENT.version,
         granted: true,
         language: ["sw", "en"].includes(input.consent_language) ? input.consent_language : null,
         granted_at: new Date().toISOString(),
@@ -281,7 +306,7 @@ export default async function (req) {
       await db.Consent.create({
         subject_id: user.id,
         purpose: "payments_through_ibmt",
-        version: "stage2-payments-1",
+        version: PAYMENT_CONSENT.version,
         granted: false,
         language: ["sw", "en"].includes(input.language) ? input.language : null,
         withdrawn_at: new Date().toISOString(),

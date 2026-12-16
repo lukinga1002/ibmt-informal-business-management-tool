@@ -50,11 +50,45 @@ export default function LeaseSignPanel({ lease, onUpdated }) {
     }
   };
 
+  const start = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const data = await callFn('leaseSignature', { action: 'activate', lease_id: lease.lease_id });
+      if (onUpdated) onUpdated(data);
+    } catch (err) {
+      setError({ err });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Signed and started are two facts: the page says the tenancy has started only
+  // when its own record says so.
   if (lease.status === 'signed') {
+    if (['active', 'notice_period', 'ended'].includes(lease.tenancy_status)) {
+      return (
+        <Notice tone="positive" title={t('leaseSign.signedTitle')}>
+          {lease.tenancy_status === 'ended' ? t('leaseSign.endedBody') : t('leaseSign.signedBody')}
+        </Notice>
+      );
+    }
     return (
-      <Notice tone="positive" title={t('leaseSign.signedTitle')}>
-        {t('leaseSign.signedBody')}
-      </Notice>
+      <div className="space-y-4">
+        <Notice tone="caution" title={t('leaseSign.notStartedTitle')}>
+          {t('leaseSign.notStartedBody')}
+        </Notice>
+        {lease.can_activate && (
+          <Button type="button" variant="outline" className="ibmt-tap w-full" onClick={start} disabled={busy}>
+            {busy ? t('leaseSign.starting') : t('leaseSign.start')}
+          </Button>
+        )}
+        {error && (
+          <p role="alert" className="text-[12px] font-medium text-destructive">
+            {errorText(error)}
+          </p>
+        )}
+      </div>
     );
   }
 

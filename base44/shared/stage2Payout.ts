@@ -1,3 +1,5 @@
+import { RuleError } from "./ruleError.ts";
+
 /** Read all matching rows so a register's size cannot weaken a payment guard. */
 export async function allRows(entity, filter = {}) {
   const rows = [];
@@ -26,6 +28,34 @@ export const WITHDRAWAL_DISCLOSURE = {
     "Payments that started before you withdraw are completed; your share is held.",
     "Held amounts are not lost, but they are not released until you give consent again by nominating an account.",
     "Consent records are kept for audit.",
+  ],
+};
+
+/**
+ * The payment consent wording, shown before the owner ticks the box. The server
+ * holds it so the version recorded is the version shown: a nomination that does
+ * not name the current version is refused. Change the words, change the version,
+ * and keep the old text in docs/STAGE2_CONSENT_WITHDRAWAL_POLICY.md.
+ */
+export const PAYMENT_CONSENT = {
+  version: "stage2-payments-2",
+  sw: [
+    "Kinachotumika: jina, aina ya akaunti, mtoa huduma na namba ya akaunti unayoweka hapa, namba yako ya simu iliyothibitishwa na mkaguzi, pamoja na kiasi na tarehe ya kila malipo ya kodi ya jengo hili.",
+    "Sababu: kugawanya kila malipo ya kodi na kutuma sehemu yako kwenye akaunti hii.",
+    "Wanaopokea: mshirika wa malipo anapata taarifa za akaunti na kiasi. Halmashauri inapata kiasi na tarehe ya ada ya jengo hili, kamwe si taarifa za akaunti yako. Wamiliki wote waliothibitishwa wa jengo hili wanaona taarifa za akaunti. Wakaguzi wa IBMT wanaona jina na tarakimu 4 za mwisho.",
+    "Haya ni majaribio: hakuna mshirika aliyeunganishwa na hakuna fedha zinazohamishwa. Weka taarifa za kubuni pekee.",
+    "Unaweza kuondoa idhini wakati wowote kwenye ukurasa huu. Baada ya hapo malipo mapya yanarekodiwa tu, na kiasi kinachoshikiliwa kinabaki hadi utoe idhini tena.",
+    "Idhini hii ni tofauti na idhini nyingine zote. Kama hukubali, usipendekeze akaunti. Katika halmashauri ya Hatua 2, mkataba hauwezi kuanza bila akaunti iliyoidhinishwa na wamiliki wote.",
+    "Muda wa kuhifadhi: katika majaribio haya, hadi rekodi za majaribio zifutwe. Muda wa matumizi halisi bado haujawekwa.",
+  ],
+  en: [
+    "What is used: the name, account type, provider and account number you enter here, your phone number checked by the reviewer, and the amount and date of each rent payment for this property.",
+    "Why: to split each rent payment and send your share to this account.",
+    "Who receives it: the payment partner gets the account details and amounts. The council gets the fee amount and date for this property, never your account details. Every verified owner of this property can see the account details. IBMT reviewers see the name and the last 4 digits.",
+    "This is a simulation: no partner is connected and no money moves. Enter made-up details only.",
+    "You can withdraw at any time on this page. New payments are then recorded only, and money still held stays held until you consent again.",
+    "This consent is separate from every other one. If you do not agree, do not nominate an account. In a Stage 2 council area, a lease cannot start without an account approved by every owner.",
+    "How long it is kept: in this simulation, until the test records are deleted. The period for real use has not been set.",
   ],
 };
 
@@ -81,12 +111,20 @@ export async function payoutFor(db, propertyId) {
         .map((v) => ({ owner_id: v.owner_id })),
     }));
   const effective = nominations.find((r) => accountReady(r, roster));
-  const consent =
-    !withdrawal || nominations[0]?.created_date > withdrawal.created_date;
+  // Three states, because "never withdrawn" is not the same as "given".
+  const latest = nominations[0];
+  const consentState =
+    withdrawal && !(latest?.created_date > withdrawal.created_date)
+      ? "withdrawn"
+      : latest?.consent === true
+        ? "given"
+        : "not_given";
+  const consent = consentState === "given";
   return {
     roster,
     account: consent ? effective : null,
     consent,
+    consent_state: consentState,
     pending: nominations.find((r) => !accountReady(r, roster)),
   };
 }
@@ -100,9 +138,13 @@ export async function leasePayoutGuard(app, lease) {
   const payout = unit.property_id
     ? await payoutFor(db, unit.property_id)
     : null;
-  if (payout && !payout.consent) return;
+  // Only a recorded withdrawal lets a lease start as Stage 1. An owner who was
+  // never asked still has to approve an account.
+  if (payout?.consent_state === "withdrawn") return;
   if (!payout?.account)
-    throw new Error(
-      "Hatua 2: thibitisha akaunti ya malipo na idhini za wamiliki wote / Approve payout account before lease activation",
+    throw new RuleError(
+      409,
+      "PAYOUT_ACCOUNT_REQUIRED",
+      "Approve a payout account before the lease can start",
     );
 }

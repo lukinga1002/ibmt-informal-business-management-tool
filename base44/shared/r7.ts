@@ -13,6 +13,7 @@
  *  - stage 1 runs no split and charges no fee
  *  - payment states move only through the transitions listed below
  */
+import { RuleError } from './ruleError.ts';
 
 export const MOCK_PARTNER = {
   provider: 'mock_partner',
@@ -92,16 +93,18 @@ export function computeSplit(input = {}) {
     if (input[key] == null) continue;
     const value = Number(input[key]);
     if (!Number.isSafeInteger(value) || value < (key === 'deposit_amount' ? 0 : 1)) {
-      throw new Error('Simulation requires whole TZS and whole months; deposit may be zero');
+      throw new RuleError(422, 'WHOLE_AMOUNTS', 'Simulation requires whole TZS and whole months; deposit may be zero');
     }
   }
 
   const rentTotal = wholeTZS(input.rent_total);
-  if (rentTotal <= 0) throw new Error('The rent must be a positive whole amount');
+  if (rentTotal <= 0) throw new RuleError(422, 'WHOLE_AMOUNTS', 'The rent must be a positive whole amount');
 
   const months = Math.max(1, Math.round(Number(input.months) || 1));
   const monthlyRent = wholeTZS(input.monthly_rent == null ? rentTotal / months : input.monthly_rent);
   const newTenancy = input.new_tenancy !== false;
+  // No agent, no commission. The caller decides from the signed mandate.
+  const hasAgent = input.has_agent !== false;
   const stage = STAGE[input.stage] || input.stage || STAGE.stage2;
   const rates = input.rates || {};
 
@@ -142,28 +145,31 @@ export function computeSplit(input = {}) {
   // Stage 3 adds the tax line. With stage 3 off there is no tax line at all.
   const tax = stage === STAGE.stage3 ? Math.floor(rentTotal * taxRate) : 0;
   const rawCommission = Math.floor(monthlyRent * commissionShare);
-  const commission = newTenancy ? (commissionCap > 0 ? Math.min(rawCommission, commissionCap) : rawCommission) : 0;
+  const commission = newTenancy && hasAgent ? (commissionCap > 0 ? Math.min(rawCommission, commissionCap) : rawCommission) : 0;
   const serviceFee = Math.floor(rentTotal * feeRate);
   const councilFee = rates.council_fee_type === 'fixed'
     ? rates.council_fee_fixed_amount : share(rentTotal, rates.council_fee_rate);
-  if (!Number.isSafeInteger(councilFee) || councilFee < 0) throw new Error('Invalid fixed council fee');
+  if (!Number.isSafeInteger(councilFee) || councilFee < 0) throw new RuleError(409, 'POLICY_REQUIRED', 'Invalid fixed council fee');
   const partnerCharge = share(rentTotal, rates.partner_charge_rate);
   const landlord = rentTotal - tax - councilFee - commission - partnerCharge - serviceFee;
-  if (landlord < 0) throw new Error(`Simulation / Majaribio: upungufu / shortfall TZS ${-landlord}`);
+  if (landlord < 0) {
+    throw new RuleError(422, 'SPLIT_SHORTFALL', `The deductions exceed the rent by TZS ${-landlord}`, { shortfall: -landlord });
+  }
 
   const lines = [];
   if (stage === STAGE.stage3) {
     lines.push({ key: 'tax', amount: tax, basis: `${(taxRate * 100).toFixed(2)}% of rent` });
   }
-  if (councilFee) lines.push({ key: 'council_fee', amount: councilFee, basis: 'registered rent' });
+  if (councilFee) lines.push({ key: 'council_fee', amount: councilFee, basis: 'registered rent', basis_key: 'registered_rent' });
   lines.push({
     key: 'agent_commission',
     amount: commission,
-    basis: newTenancy ? `one period share, capped` : 'renewal — no commission',
+    basis: !hasAgent ? 'no agent on this unit' : newTenancy ? 'one period share, capped' : 'renewal — no commission',
+    basis_key: !hasAgent ? 'no_agent' : newTenancy ? 'month_share' : 'not_first',
   });
-  if (partnerCharge) lines.push({ key: 'partner_charge', amount: partnerCharge, basis: 'rent only' });
+  if (partnerCharge) lines.push({ key: 'partner_charge', amount: partnerCharge, basis: 'rent only', basis_key: 'rent_only' });
   if (serviceFee) lines.push({ key: 'service_fee', amount: serviceFee, basis: `${(feeRate * 100).toFixed(2)}% of rent` });
-  lines.push({ key: 'landlord_remainder', amount: landlord, basis: 'rent less the lines above' });
+  lines.push({ key: 'landlord_remainder', amount: landlord, basis: 'rent less the lines above', basis_key: 'remainder' });
 
   const allocated = lines.reduce((sum, line) => sum + line.amount, 0);
 

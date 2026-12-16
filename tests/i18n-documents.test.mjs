@@ -48,7 +48,7 @@ test("every consent capture sends the wording version and the language shown", (
     assert.match(source, /language: lang, text_version: CONSENT_TEXT_VERSION/, path);
   }
   const payout = read("src/components/money/Stage2PayoutPanel.jsx");
-  assert.match(payout, /consent_language: lang, consent_text_version: CONSENT_TEXT_VERSION/);
+  assert.match(payout, /consent_language: lang, consent_text_version: wording\?\.version/);
   assert.match(payout, /"withdraw", \{ acknowledged: true, language: lang \}/);
 });
 

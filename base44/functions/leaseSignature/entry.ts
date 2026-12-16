@@ -82,7 +82,32 @@ export default async function (req) {
     const myParty = isLandlord ? 'landlord' : isTenant ? 'tenant' : null;
 
     if (action === 'view') {
-      return json(viewShape(lease, myParty, isAdmin));
+      return json(viewShape(lease, myParty, isAdmin, await leaseTenancy(base44, lease)));
+    }
+
+    if (action === 'activate') {
+      // Retries the start of the tenancy on a lease both parties already signed.
+      // It signs nothing, and the payout rule is checked again.
+      if (!myParty) return fail(403, 'FORBIDDEN', 'Only a party to this lease can start its tenancy');
+      const outcome = await withRecordClaim(
+        base44.asServiceRole.entities.Lease,
+        lease.id,
+        { lock: 'signing_lock', at: 'signing_lock_at' },
+        async () => {
+          const current = await base44.asServiceRole.entities.Lease.get(lease.id);
+          const both = ['landlord', 'tenant'].every((party) => (current.signatures || []).some((row) => row.party === party));
+          if (current.status !== 'signed' || !both) return { refused: fail(409, 'BAD_STATE', 'Both parties must sign first') };
+          const tenancy = await leaseTenancy(base44, current);
+          if (tenancy && tenancy.status === 'active' && tenancy.tenant_id === current.tenant_id) return { tenancy };
+          const blocked = await payoutBlock(base44, current);
+          if (blocked) return { refused: blocked };
+          const started = await activateTenancy(base44, current);
+          return started ? { tenancy: started } : { refused: fail(409, 'TENANCY_NOT_STARTED', 'The tenancy could not be started') };
+        },
+        { busy: () => new ClaimBusyError('This lease is being saved. Try again.', 'SIGNING_BUSY') },
+      );
+      if (outcome.refused) return outcome.refused;
+      return json(viewShape({ ...lease, tenancy_id: outcome.tenancy.id }, myParty, isAdmin, outcome.tenancy));
     }
 
     if (action === 'request') {
@@ -179,12 +204,17 @@ export default async function (req) {
             status: both ? 'signed' : 'awaiting_signature',
             signed_at: both ? isoNow() : current.signed_at || null,
           });
-          return { updated: { ...current, ...updated, signatures }, activated: both ? await activateTenancy(base44, { ...current, ...updated }) : false };
+          // The signatures are kept even if the tenancy cannot start: the lease
+          // page then says so and offers a retry (action 'activate').
+          const signedLease = { ...current, ...updated, signatures };
+          const started = both ? await activateTenancy(base44, signedLease) : null;
+          const tenancy = started || (both ? await leaseTenancy(base44, signedLease).catch(() => null) : null);
+          return { updated: { ...signedLease, tenancy_id: (tenancy && tenancy.id) || signedLease.tenancy_id }, activated: Boolean(started), tenancy };
         },
         { busy: () => new ClaimBusyError('Another signature on this lease is being saved. Try again.', 'SIGNING_BUSY') },
       );
       if (outcome.blocked) return outcome.blocked;
-      return json({ ...viewShape(outcome.updated, myParty, isAdmin), activated: outcome.activated });
+      return json({ ...viewShape(outcome.updated, myParty, isAdmin, outcome.tenancy), activated: outcome.activated });
     }
 
     return fail(422, 'VALIDATION', 'Unknown lease action');
@@ -306,37 +336,65 @@ function leakSafeCode(value) {
   return String(value || '').replace(/[^0-9]/g, '').slice(0, 6);
 }
 
+/** The tenancy this lease belongs to: the linked one, else the open one on the unit. */
+async function leaseTenancy(base44, lease) {
+  const svc = base44.asServiceRole.entities;
+  if (lease.tenancy_id) {
+    const linked = await svc.Tenancy.get(lease.tenancy_id).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+    if (linked) return linked;
+  }
+  const rows = await svc.Tenancy.filter({ unit_id: lease.unit_id, status: { $in: ['pending', 'active'] } }, { limit: 1 });
+  return (rows.items || [])[0] || null;
+}
+
 /**
- * Both signatures are in: the tenancy becomes active and the unit is marked
- * occupied. The tenancy is not editable by either party through the ordinary
- * rules, so this one narrow write is elevated after the signatures are checked.
+ * Both signatures are in: the unit is marked occupied and the tenancy becomes
+ * active. The tenancy is not editable by either party through the ordinary
+ * rules, so this narrow write is elevated after the signatures are checked.
+ *
+ * Returns the active tenancy, or null when it did not start. It used to answer
+ * true with no tenancy at all, and the lease page said the tenancy had started
+ * (found 2026-12-16). The tenancy is written last, so "active" means all of it
+ * happened. Another tenant's active tenancy is never taken over, and an ended
+ * one is never restarted.
  */
 async function activateTenancy(base44, lease) {
+  const svc = base44.asServiceRole.entities;
   try {
-    const rows = await base44.asServiceRole.entities.Tenancy
-      .filter({ unit_id: lease.unit_id, status: { $in: ['pending', 'active'] } }, { limit: 1 });
-    const tenancy = (rows.items || [])[0];
-    if (tenancy) {
-      await base44.asServiceRole.entities.Tenancy.update(tenancy.id, {
-        status: 'active',
-        tenant_id: lease.tenant_id,
-        start_date: lease.start_date,
-        end_date: lease.end_date,
-        rent_amount: lease.rent_amount,
+    let tenancy = await leaseTenancy(base44, lease);
+    if (tenancy && !['pending', 'active'].includes(tenancy.status)) return null;
+    if (tenancy && tenancy.status === 'active' && tenancy.tenant_id !== lease.tenant_id) return null;
+    const facts = {
+      tenant_id: lease.tenant_id,
+      start_date: lease.start_date,
+      end_date: lease.end_date,
+      rent_amount: lease.rent_amount,
+    };
+    if (!tenancy) {
+      tenancy = await svc.Tenancy.create({
+        ...facts,
+        unit_id: lease.unit_id,
+        unit_ref: lease.unit_ref,
+        landlord_id: lease.landlord_id,
+        status: 'pending',
+        district: lease.district || '',
+        ward: lease.ward || '',
       });
     }
-    await base44.asServiceRole.entities.RentalUnit.update(lease.unit_id, {
-      occupancy: 'occupied',
-      tenant_id: lease.tenant_id,
-    });
-    return true;
-  } catch {
-    return false;
+    if (lease.tenancy_id !== tenancy.id) await svc.Lease.update(lease.id, { tenancy_id: tenancy.id });
+    await svc.RentalUnit.update(lease.unit_id, { occupancy: 'occupied', tenant_id: lease.tenant_id });
+    await svc.Tenancy.update(tenancy.id, { ...facts, status: 'active' });
+    return { ...tenancy, ...facts, status: 'active' };
+  } catch (error) {
+    console.error('Tenancy not started', lease.id, error && error.message);
+    return null;
   }
 }
 
-function viewShape(lease, myParty, isAdmin) {
+function viewShape(lease, myParty, isAdmin, tenancy = null) {
   const signatures = lease.signatures || [];
+  // A tenancy held by someone else on the same unit is not this lease's tenancy.
+  const tenancyStatus = tenancy && (!tenancy.tenant_id || tenancy.tenant_id === lease.tenant_id) ? tenancy.status : null;
   return {
     lease_id: lease.id,
     tenancy_id: lease.tenancy_id || null,
@@ -362,6 +420,8 @@ function viewShape(lease, myParty, isAdmin) {
       const row = signatures.find((item) => item.party === party);
       return { party, signed: Boolean(row), signed_at: row ? row.signed_at : null };
     }),
+    tenancy_status: tenancyStatus,
+    can_activate: Boolean(myParty && lease.status === 'signed' && (!tenancyStatus || tenancyStatus === 'pending')),
     can_request: Boolean(myParty && !signatures.some((row) => row.party === myParty) && lease.status !== 'signed'),
     is_admin: Boolean(isAdmin),
   };

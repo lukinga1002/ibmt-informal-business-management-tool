@@ -13,6 +13,7 @@ registerHooks({
 });
 const payout = (await import("../base44/functions/stage2Payout/entry.ts"))
   .default;
+const { PAYMENT_CONSENT } = await import("../base44/shared/stage2Payout.ts");
 const council = (await import("../base44/functions/stage2Council/entry.ts"))
   .default;
 const terms = (await import("../base44/functions/councilSettlementTerms/entry.ts"))
@@ -119,6 +120,7 @@ test("Verified joint owners approve only their own nomination; codes cannot be r
     account_number: "SIM1234",
     account_name: "Demo",
     simulated_partner_name: "Demo",
+    consent_text_version: PAYMENT_CONSENT.version,
     consent: true,
   });
   assert.equal(response.status, 200);
@@ -350,7 +352,7 @@ test("Legacy unit grouping is reviewer-led, preserves unit references, and rejec
 test('The account holder cannot forge the simulated partner name check',async()=>{
  const f=fixture();f.records.PayoutAccountChange.push({id:'roster',property_id:'p',record_kind:'verified_roster',owners:[{owner_id:'A',contact_phone:'0712345678'}]});
  f.as({id:'A',role:'user'});
- const response=await request(payout,{action:'nominate',property_id:'p',account_type:'bank',provider:'SIM',account_number:'UNKNOWN-SIM',account_name:'Claimed Name',simulated_partner_name:'Claimed Name',consent:true});
+ const response=await request(payout,{action:'nominate',property_id:'p',account_type:'bank',provider:'SIM',account_number:'UNKNOWN-SIM',account_name:'Claimed Name',simulated_partner_name:'Claimed Name',consent_text_version:PAYMENT_CONSENT.version,consent:true});
  assert.equal(response.status,200);
  const id=(await response.json()).id;
  assert.equal(f.records.PayoutAccountChange.find(r=>r.id===id).name_check,'mismatch');

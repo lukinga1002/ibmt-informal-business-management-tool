@@ -23,7 +23,11 @@ export function fnError(error) {
       return translate('errors.checkFields', { fields: names.map((name) => translate(`errors.fields.${name}`)).join(', ') });
     }
   }
-  if (code && hasKey(`errors.${code}`)) return translate(`errors.${code}`);
+  if (code && hasKey(`errors.${code}`)) {
+    // Figures the message needs, such as the size of a shortfall.
+    const figures = Object.entries(data.fields || {}).filter(([, value]) => typeof value === 'number');
+    return translate(`errors.${code}`, Object.fromEntries(figures.map(([name, value]) => [name, value.toLocaleString('en-US')])));
+  }
   return code ? translate('errors.genericWithCode', { code }) : translate('errors.generic');
 }
 

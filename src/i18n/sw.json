@@ -663,7 +663,15 @@
       "unit_id": "uniti",
       "units": "uniti",
       "ward": "kata"
-    }
+    },
+    "TENANCY_NOT_STARTED": "Upangaji haujaanza. Sahihi zenu zimehifadhiwa. Jaribu tena, au wasiliana na msaada ikiendelea kushindikana.",
+    "CONSENT_OUTDATED": "Maneno ya idhini yamebadilika. Pakia upya ukurasa, yasome, kisha jaribu tena.",
+    "WHOLE_AMOUNTS": "Tumia shilingi kamili na miezi kamili. Kodi lazima izidi sifuri.",
+    "SPLIT_SHORTFALL": "Makato yanazidi kodi kwa TZS {shortfall}, hivyo hakuna kinachobaki kwa mmiliki. Ongeza miezi, au kagua viwango.",
+    "TENANCY_NOT_ACTIVE": "Upangaji huu haujaanza. Pande zote mbili lazima zisaini mkataba kwanza.",
+    "RENT_MISMATCH": "Kiasi lazima kiwe sawa na kodi ya mwezi iliyosajiliwa mara idadi ya miezi.",
+    "COUNCIL_MISMATCH": "Halmashauri uliyochagua si ya uniti hii.",
+    "FEE_APPROVAL_REQUIRED": "Watu wawili lazima waidhinishe ada ya sasa ya halmashauri kwanza."
   },
   "labels": {
     "method": {
@@ -796,7 +804,6 @@
     "legacyName": "Jengo la uniti zilizopo",
     "legacyUnits": "Namba za uniti zikitenganishwa kwa nukta-mkato (kundi lililokaguliwa)",
     "linkUnits": "Unganisha uniti zilizokaguliwa",
-    "rosterLabel": "Wamiliki waliohakikiwa (namba ya mtumiaji,simu; namba ya mtumiaji,simu)",
     "verifyRoster": "Hakiki orodha ya wamiliki",
     "rosterFirst": "Mkaguzi lazima athibitishe wamiliki na simu zao kwanza.",
     "type": "Aina",
@@ -805,7 +812,7 @@
     "provider": "Mtoa huduma",
     "accountNumber": "Namba ya akaunti",
     "accountName": "Jina la akaunti",
-    "consent": "Ninakubali malipo kupitia IBMT (majaribio), toleo la 1.",
+    "consent": "Nimesoma haya na ninakubali malipo kupitia IBMT kwa jengo hili.",
     "nominate": "Pendekeza akaunti",
     "withdraw": "Ondoa idhini",
     "consentGiven": "Idhini ya malipo: imetolewa.",
@@ -828,7 +835,17 @@
     "youApproved": "Umeidhinisha akaunti hii.",
     "requestOtp": "Omba namba yangu",
     "simulatedCode": "Majaribio · namba {code} imetumwa kwa {to}",
-    "code": "Namba"
+    "code": "Namba",
+    "consentTitle": "Kabla ya kukubali malipo kupitia IBMT",
+    "consentVersion": "Toleo la maneno: {version}",
+    "consentNotGiven": "Idhini ya malipo: haijatolewa. Hakuna malipo yanayopitia IBMT kwa jengo hili hadi mmiliki akubali na kupendekeza akaunti.",
+    "rosterTitle": "Wamiliki waliohakikiwa",
+    "rosterBody": "Hakiki kila mmiliki na namba ya simu iliyo kwenye nyaraka zake. Namba za uthibitisho zinatumwa kwenye simu hizi.",
+    "ownerPhone": "Simu iliyothibitishwa ya {name}",
+    "ownerUnnamed": "Akaunti haina jina",
+    "removeOwner": "Ondoa",
+    "ownerEmail": "Barua pepe ya akaunti ya mmiliki mwenza",
+    "findOwner": "Ongeza mmiliki mwenza"
   },
   "leaseNew": {
     "loading": "Inapakia uniti…",
@@ -917,7 +934,12 @@
     "codeNote": "Namba hii inaonekana kwako peke yako. Inaisha {when}.",
     "enterCode": "Weka namba ya kusaini",
     "signing": "Inasaini…",
-    "sign": "Saini mkataba"
+    "sign": "Saini mkataba",
+    "notStartedTitle": "Umesainiwa, lakini upangaji haujaanza",
+    "notStartedBody": "Sahihi zote mbili zimehifadhiwa. Kumbukumbu ya upangaji haijafunguliwa, hivyo kodi haiwezi kurekodiwa bado.",
+    "start": "Anzisha upangaji",
+    "starting": "Inaanzisha…",
+    "endedBody": "Upangaji huu umekwisha."
   },
   "leaseDoc": {
     "draftLabel": "RASIMU – inasubiri ukaguzi wa kisheria",
@@ -1031,8 +1053,28 @@
   "split": {
     "councilsFailed": "Imeshindikana kupakia halmashauri.",
     "recordOnly": "Hatua 1 (kumbukumbu tu)",
-    "tenancyId": "Namba ya upangaji uliosajiliwa",
-    "partnerRate": "Mshirika {rate}%"
+    "partnerRate": "Mshirika {rate}%",
+    "tenancy": "Upangaji",
+    "noTenancy": "Hakuna (makadirio tu)",
+    "tenancyOption": "{unit} · {ward} · TZS {rent} kwa mwezi",
+    "tenancyHint": "Kodi na halmashauri zinatoka kwenye mkataba uliosainiwa.",
+    "fromTenancy": "Kutoka kwenye upangaji",
+    "tenanciesFailed": "Imeshindikana kupakia orodha ya upangaji.",
+    "firstPayment": "Malipo ya kwanza ya upangaji mpya",
+    "withAgent": "Uniti ina wakala",
+    "factsAgent": "Uniti hii ina wakala mwenye makubaliano yaliyosainiwa.",
+    "factsNoAgent": "Uniti hii haina wakala, hivyo hakuna kamisheni.",
+    "factsFirst": "Haya ni malipo ya kwanza ya upangaji mpya.",
+    "factsLater": "Haya si malipo ya kwanza ya upangaji mpya, hivyo hakuna kamisheni wala amana.",
+    "ratesSource": "Viwango vya majaribio kutoka halmashauri na sera ya mfumo",
+    "basis": {
+      "registered_rent": "kwenye kodi iliyosajiliwa",
+      "month_share": "sehemu ya kodi ya mwezi mmoja",
+      "not_first": "si upangaji mpya: hakuna kamisheni",
+      "no_agent": "uniti haina wakala",
+      "rent_only": "kwenye kodi pekee",
+      "remainder": "kodi ukiondoa mistari iliyo juu"
+    }
   },
   "wardVerify": {
     "filter": {

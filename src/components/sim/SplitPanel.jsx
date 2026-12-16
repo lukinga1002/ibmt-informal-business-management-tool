@@ -10,15 +10,18 @@ import Money from '@/components/ibmt/Money';
 import Field, { SelectControl } from '@/components/ibmt/Field';
 import { Button } from '@/components/ui/button';
 import { SPLIT_LABEL } from '@/lib/money';
+import { callFn } from '@/lib/r4';
 
 /** The split, computed on the server from rates, never in the browser. */
 export default function SplitPanel({ onStart, busy = false }) {
   const { t, tt } = useT();
-  const [rentTotal, setRentTotal] = useState(3000000);
+  const [periodRent, setPeriodRent] = useState(3000000);
   const [months, setMonths] = useState(6);
-  const [monthlyRent, setMonthlyRent] = useState(500000);
+  const [typedMonthly, setTypedMonthly] = useState(500000);
   const [deposit, setDeposit] = useState(0);
-  const [newTenancy, setNewTenancy] = useState(true);
+  const [firstPayment, setFirstPayment] = useState(true);
+  const [withAgent, setWithAgent] = useState(false);
+  const [tenancies, setTenancies] = useState([]);
   const [tenancyId,setTenancyId]=useState('');
   const [councils,setCouncils] = useState([]);
   const [councilId,setCouncilId] = useState('');
@@ -26,47 +29,80 @@ export default function SplitPanel({ onStart, busy = false }) {
   useEffect(()=>{
     base44.entities.Council.list('name',500).then(page=>setCouncils(Array.isArray(page)?page:page.items || []))
       .catch(()=>setError('split.councilsFailed'));
+    callFn('simPayment', { action: 'tenancies' })
+      .then((data) => setTenancies(data.tenancies))
+      .catch(() => setError('split.tenanciesFailed'));
   },[]);
 
-  const quote = useFn('simPayment', {
-    action: 'quote',
+  // With a tenancy chosen, the rent comes from its lease and the council from its
+  // unit, and the server decides whether a commission is due.
+  const tenancy = tenancies.find((row) => row.id === tenancyId) || null;
+  const monthlyRent = tenancy ? tenancy.rent_amount : typedMonthly;
+  const rentTotal = tenancy ? monthlyRent * months : periodRent;
+  const form = {
     rent_total: rentTotal,
     months,
     monthly_rent: monthlyRent,
-    new_tenancy: newTenancy,
     deposit_amount: deposit,
-    council_id: councilId,
+    council_id: tenancy ? '' : councilId,
     tenancy_id: tenancyId,
-  });
+    new_tenancy: firstPayment,
+    with_agent: withAgent,
+  };
+
+  const quote = useFn('simPayment', { action: 'quote', ...form });
 
   return (
     <SectionCard
       title={tt({ en: 'Split engine', sw: 'Injini ya mgawanyo' })}
       description={tt({
-        en: 'Simulation / Majaribio: council service fee, agent commission, partner charge and landlord remainder. Every remainder from rounding goes to the landlord.',
-        sw: 'Simulation / Majaribio: ada ya halmashauri, kamisheni ya wakala, ada ya mshirika na salio la mmiliki. Salio lolote la kuzungusha huenda kwa mmiliki.',
+        en: 'Simulation: council service fee, agent commission, partner charge and landlord remainder. Every remainder from rounding goes to the landlord.',
+        sw: 'Majaribio: ada ya halmashauri, kamisheni ya wakala, ada ya mshirika na salio la mmiliki. Salio lolote la kuzungusha huenda kwa mmiliki.',
       })}
       actions={<Calculator className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Field label={tt({ en: 'Rent for the period (TZS)', sw: 'Kodi ya kipindi (TZS)' })} type="number" min="1" value={rentTotal} onChange={(event) => setRentTotal(Number(event.target.value))} />
+        <Field label={t('split.tenancy')} hint={tenancy ? t('split.tenancyHint') : undefined}>
+          {(props) => <SelectControl {...props} value={tenancyId} onChange={(event) => setTenancyId(event.target.value)}>
+            <option value="">{t('split.noTenancy')}</option>
+            {tenancies.map((row) => (
+              <option key={row.id} value={row.id}>
+                {t('split.tenancyOption', { unit: row.unit_ref || '—', ward: row.ward || '—', rent: row.rent_amount.toLocaleString('en-US') })}
+              </option>
+            ))}
+          </SelectControl>}
+        </Field>
+        <Field label={tt({ en: 'Rent for the period (TZS)', sw: 'Kodi ya kipindi (TZS)' })} type="number" min="1" readOnly={Boolean(tenancy)} value={rentTotal} onChange={(event) => setPeriodRent(Number(event.target.value))} />
         <Field label={tt({ en: 'Months covered', sw: 'Miezi' })} type="number" min="1" value={months} onChange={(event) => setMonths(Number(event.target.value))} />
-        <Field label={tt({ en: 'Monthly rent (TZS)', sw: 'Kodi ya mwezi (TZS)' })} type="number" min="1" value={monthlyRent} onChange={(event) => setMonthlyRent(Number(event.target.value))} />
+        <Field label={tt({ en: 'Monthly rent (TZS)', sw: 'Kodi ya mwezi (TZS)' })} type="number" min="1" readOnly={Boolean(tenancy)} value={monthlyRent} onChange={(event) => setTypedMonthly(Number(event.target.value))} />
         <Field label={tt({ en: 'Deposit on the first payment (TZS)', sw: 'Amana kwenye malipo ya kwanza (TZS)' })} type="number" min="0" value={deposit} onChange={(event) => setDeposit(Number(event.target.value))} hint={tt({ en: 'Ignored on a renewal.', sw: 'Haizingatiwi kwenye upya.' })} />
         <Field label={tt({en:'Council',sw:'Halmashauri'})}>
-          {props=><SelectControl {...props} value={councilId} onChange={e=>setCouncilId(e.target.value)}>
-            <option value="">{t('split.recordOnly')}</option>
+          {props=><SelectControl {...props} value={tenancy ? '' : councilId} disabled={Boolean(tenancy)} onChange={e=>setCouncilId(e.target.value)}>
+            <option value="">{tenancy ? t('split.fromTenancy') : t('split.recordOnly')}</option>
             {councils.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
           </SelectControl>}
         </Field>
-        <Field label={t('split.tenancyId')} value={tenancyId} onChange={e=>setTenancyId(e.target.value)} />
         {error && <p role="alert">{t(error)}</p>}
         <div className="flex flex-col justify-end gap-2 pb-1">
-          <label className="flex items-center gap-2 text-[13px]">
-            <input type="checkbox" checked={newTenancy} onChange={(event) => setNewTenancy(event.target.checked)} className="h-4 w-4" />
-            {tt({ en: 'New tenancy (agent commission applies)', sw: 'Upangaji mpya (kamisheni inatumika)' })}
-          </label>
-
+          {tenancy ? (
+            quote.data?.facts?.source === 'records' && (
+              <div className="space-y-1 text-[13px]">
+                <p>{quote.data.facts.new_tenancy ? t('split.factsFirst') : t('split.factsLater')}</p>
+                <p>{quote.data.facts.has_agent ? t('split.factsAgent') : t('split.factsNoAgent')}</p>
+              </div>
+            )
+          ) : (
+            <>
+              <label className="flex items-center gap-2 text-[13px]">
+                <input type="checkbox" checked={firstPayment} onChange={(event) => setFirstPayment(event.target.checked)} className="h-4 w-4" />
+                {t('split.firstPayment')}
+              </label>
+              <label className="flex items-center gap-2 text-[13px]">
+                <input type="checkbox" checked={withAgent} onChange={(event) => setWithAgent(event.target.checked)} className="h-4 w-4" />
+                {t('split.withAgent')}
+              </label>
+            </>
+          )}
         </div>
       </div>
 
@@ -90,7 +126,7 @@ export default function SplitPanel({ onStart, busy = false }) {
                     <div key={line.key} className="flex items-start justify-between gap-4 border-b border-border px-4 py-3 last:border-b-0">
                       <div>
                         <p className="text-[13px] font-medium">{tt(SPLIT_LABEL[line.key] || { en: line.key, sw: line.key })}</p>
-                        <p className="ibmt-hint">{line.basis}</p>
+                        <p className="ibmt-hint">{line.basis_key ? t(`split.basis.${line.basis_key}`) : line.basis}</p>
                       </div>
                       <Money amount={line.amount} strong={line.key === 'landlord_remainder'} />
                     </div>
@@ -115,7 +151,7 @@ export default function SplitPanel({ onStart, busy = false }) {
                   <span className="ibmt-num">
                     {t('split.partnerRate', { rate: ((data.rates_used.partner_charge_rate || 0) * 100).toFixed(2) })}
                   </span>
-                  <span className="mt-1 block text-[11px]">{data.rates_source} · {data.policy_version || '—'}</span>
+                  <span className="mt-1 block text-[11px]">{t('split.ratesSource')} · {data.policy_version || '—'}</span>
                 </Notice>
                 <p className={data.split.balanced ? 'text-[12px] font-medium text-success' : 'text-[12px] font-medium text-destructive'}>
                   {data.split.balanced
@@ -134,7 +170,7 @@ export default function SplitPanel({ onStart, busy = false }) {
             type="button"
             className="ibmt-tap bg-navy font-semibold text-primary-foreground hover:bg-navy-deep"
             disabled={busy}
-            onClick={() => onStart({ rent_total: rentTotal, months, monthly_rent: monthlyRent, new_tenancy: newTenancy, deposit_amount: deposit, council_id: councilId, tenancy_id: tenancyId })}
+            onClick={() => onStart(form)}
           >
             {busy ? tt({ en: 'Starting…', sw: 'Inaanza…' }) : tt({ en: 'Start a simulated payment', sw: 'Anzisha malipo ya majaribio' })}
           </Button>

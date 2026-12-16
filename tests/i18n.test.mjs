@@ -141,6 +141,7 @@ test("every backend error code has a message in both languages", () => {
       else if (p.endsWith(".ts")) {
         const s = read(p);
         for (const m of s.matchAll(/fail\(\s*\d{3}\s*,\s*["']([A-Z_]{3,})["']/g)) codes.add(m[1]);
+        for (const m of s.matchAll(/new RuleError\(\s*\d{3}\s*,\s*["']([A-Z_]{3,})["']/g)) codes.add(m[1]);
         for (const m of s.matchAll(/this\.code\s*=\s*["']([A-Z_]+)["']/g)) codes.add(m[1]);
         for (const m of s.matchAll(/ClaimBusyError\([\s\S]*?["']([A-Z][A-Z_]{4,})["']\s*,?\s*\)/g)) codes.add(m[1]);
       }

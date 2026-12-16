@@ -3,11 +3,10 @@ import { callFn, errorText } from "@/lib/r4";
 import { formatDateTime } from "@/lib/format";
 import { useT } from "@/i18n/I18nContext";
 
-/** Version of the payment consent wording below; sent with the language it was shown in. */
-const CONSENT_TEXT_VERSION = "stage2-payments-1";
 import SectionCard from "@/components/ibmt/SectionCard";
 import Field from "@/components/ibmt/Field";
 import { Button } from "@/components/ui/button";
+import OwnerRoster from "@/components/money/OwnerRoster";
 
 export default function Stage2PayoutPanel() {
   const { t, lang } = useT();
@@ -28,7 +27,6 @@ export default function Stage2PayoutPanel() {
     [otp, setOtp] = useState(null),
     [code, setCode] = useState(""),
     [admin, setAdmin] = useState(false),
-    [rosterText, setRosterText] = useState(""),
     [reviewNote, setReviewNote] = useState(""),
     [confirmWithdraw, setConfirmWithdraw] = useState(false);
   useEffect(() => {
@@ -49,6 +47,11 @@ export default function Stage2PayoutPanel() {
     setOtp(null);
     if (id) load(id).catch((err) => setError({ err }));
   }, [id]);
+  // A tick covers one property and the wording as it was read: changing either
+  // asks again.
+  useEffect(() => {
+    setForm((current) => ({ ...current, consent: false }));
+  }, [id, lang]);
   async function run(action, extra = {}) {
     setBusy(true);
     setError(null);
@@ -59,6 +62,7 @@ export default function Stage2PayoutPanel() {
         ...extra,
       });
       if (action === "requestOtp") setOtp({ ...result, id: extra.id });
+      if (action === "nominate") setForm((current) => ({ ...current, consent: false }));
       await load(id);
     } catch (err) {
       setError({ err });
@@ -67,6 +71,7 @@ export default function Stage2PayoutPanel() {
     }
   }
   const disclosure = data?.withdrawal_disclosure?.[lang] || [];
+  const wording = data?.consent_disclosure;
   return (
     <SectionCard
       title={t("payout.title")}
@@ -131,26 +136,13 @@ export default function Stage2PayoutPanel() {
       {data && (
         <div className="space-y-4">
           {admin && (
-            <div>
-              <Field
-                label={t("payout.rosterLabel")}
-                value={rosterText}
-                onChange={(e) => setRosterText(e.target.value)}
-              />
-              <Button className="h-auto min-h-10 max-w-full whitespace-normal text-left"
-                disabled={busy}
-                onClick={() =>
-                  run("verifyOwners", {
-                    owners: rosterText.split(";").map((line) => {
-                      const [owner_id, contact_phone] = line.trim().split(",");
-                      return { owner_id, contact_phone };
-                    }),
-                  })
-                }
-              >
-                {t("payout.verifyRoster")}
-              </Button>
-            </div>
+            <OwnerRoster
+              key={id}
+              propertyId={id}
+              initial={data.reviewer_owners || []}
+              busy={busy}
+              onVerify={(owners) => run("verifyOwners", { owners })}
+            />
           )}
           {!data.roster_id && (
             <p>{t("payout.rosterFirst")}</p>
@@ -179,6 +171,15 @@ export default function Stage2PayoutPanel() {
               onChange={(e) => setForm({ ...form, [key]: e.target.value })}
             />
           ))}
+          <div className="border p-3 space-y-2 text-[13px]">
+            <p className="font-semibold">{t("payout.consentTitle")}</p>
+            <ul className="list-disc pl-5 space-y-1">
+              {(wording?.[lang] || []).map((line, i) => (
+                <li key={i}>{line}</li>
+              ))}
+            </ul>
+            <p className="text-muted-foreground">{t("payout.consentVersion", { version: wording?.version || "" })}</p>
+          </div>
           <label className="flex gap-3 py-2">
             <input
               type="checkbox"
@@ -190,20 +191,24 @@ export default function Stage2PayoutPanel() {
           <div className="flex flex-wrap gap-3">
             <Button className="h-auto min-h-10 max-w-full whitespace-normal text-left"
               disabled={busy || !data.roster_id}
-              onClick={() => run("nominate", { ...form, consent_language: lang, consent_text_version: CONSENT_TEXT_VERSION })}
+              onClick={() => run("nominate", { ...form, consent_language: lang, consent_text_version: wording?.version })}
             >
               {t("payout.nominate")}
             </Button>
             <Button className="h-auto min-h-10 max-w-full whitespace-normal text-left"
               variant="outline"
-              disabled={busy || !data.roster_id || !data.consent}
+              disabled={busy || !data.roster_id || data.consent_state !== "given"}
               onClick={() => setConfirmWithdraw(true)}
             >
               {t("payout.withdraw")}
             </Button>
           </div>
           <p className="text-[13px]">
-            {data.consent ? t("payout.consentGiven") : t("payout.consentWithdrawn")}
+            {data.consent_state === "given"
+              ? t("payout.consentGiven")
+              : data.consent_state === "withdrawn"
+                ? t("payout.consentWithdrawn")
+                : t("payout.consentNotGiven")}
           </p>
           {confirmWithdraw && data.withdrawal_disclosure && (
             <div role="alertdialog" className="border border-destructive p-3 space-y-2 text-[13px]">
