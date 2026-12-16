@@ -24,6 +24,7 @@ export default function Stage2PayoutPanel() {
   });
   const [error, setError] = useState(null),
     [busy, setBusy] = useState(false),
+    [done, setDone] = useState(""),
     [otp, setOtp] = useState(null),
     [code, setCode] = useState(""),
     [admin, setAdmin] = useState(false),
@@ -45,6 +46,7 @@ export default function Stage2PayoutPanel() {
   useEffect(() => {
     setData(null);
     setOtp(null);
+    setDone("");
     if (id) load(id).catch((err) => setError({ err }));
   }, [id]);
   // A tick covers one property and the wording as it was read: changing either
@@ -55,6 +57,7 @@ export default function Stage2PayoutPanel() {
   async function run(action, extra = {}) {
     setBusy(true);
     setError(null);
+    setDone("");
     try {
       const result = await callFn("stage2Payout", {
         action,
@@ -62,8 +65,15 @@ export default function Stage2PayoutPanel() {
         ...extra,
       });
       if (action === "requestOtp") setOtp({ ...result, id: extra.id });
+      if (action === "approve") {
+        setOtp(null);
+        setCode("");
+      }
       if (action === "nominate" || action === "approve") setForm((current) => ({ ...current, consent: false }));
       await load(id);
+      if (action === "nominate") setDone(t("payout.doneNominated"));
+      if (action === "approve") setDone(t("payout.doneApproved"));
+      if (action === "releaseHeld") setDone(t("payout.doneReleased", { count: result.released }));
     } catch (err) {
       setError({ err });
     } finally {
@@ -328,6 +338,7 @@ export default function Stage2PayoutPanel() {
         </div>
       )}
       {error && <p role="alert">{errorText(error)}</p>}
+      {done && <p role="status" className="sticky bottom-2 border bg-background p-3 text-[13px] font-medium">{done}</p>}
     </SectionCard>
   );
 }

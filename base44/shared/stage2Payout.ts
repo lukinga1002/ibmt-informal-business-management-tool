@@ -134,6 +134,7 @@ export async function payoutFor(db, propertyId) {
     consent_state: consentState,
     // A new nomination exists, and owners still have to approve it.
     consent_renewing: consentState === "withdrawn" && open.length > 0,
+    open,
     open_ids: open.map((r) => r.id),
     // The last destination money could go to, even if consent has since been
     // withdrawn or the owners changed: a new destination is compared with it.

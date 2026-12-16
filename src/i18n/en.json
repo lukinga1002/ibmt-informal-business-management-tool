@@ -671,7 +671,8 @@
     "TENANCY_NOT_ACTIVE": "This tenancy has not started. Both parties must sign the lease first.",
     "RENT_MISMATCH": "The amount must equal the registered monthly rent times the number of months.",
     "COUNCIL_MISMATCH": "The council you chose is not the council of this unit.",
-    "FEE_APPROVAL_REQUIRED": "Two people must approve the current council fee first."
+    "FEE_APPROVAL_REQUIRED": "Two people must approve the current council fee first.",
+    "ALREADY_NOMINATED": "This account is already nominated. Approve the entry in the list."
   },
   "labels": {
     "method": {
@@ -847,7 +848,10 @@
     "ownerEmail": "Co-owner's account email",
     "findOwner": "Add co-owner",
     "consentRenewing": "Payment consent: waiting. It starts again only when every owner approves the new account and any waiting period ends. Until then, payments are recorded only and held amounts stay held.",
-    "endedByWithdrawal": "Ended when consent was withdrawn. Nominate the account again to use it."
+    "endedByWithdrawal": "Ended when consent was withdrawn. Nominate the account again to use it.",
+    "doneNominated": "Nominated. Now request your code and approve it in the list below. Every other owner must approve too.",
+    "doneApproved": "Your approval is saved.",
+    "doneReleased": "Held payouts released: {count}"
   },
   "leaseNew": {
     "loading": "Loading units…",

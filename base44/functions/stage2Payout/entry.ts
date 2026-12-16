@@ -232,6 +232,19 @@ export default async function (req) {
           "VALIDATION",
           "Use a valid-format synthetic mobile account number",
         );
+      // The page gave no sign that a nomination had worked, so owners sent it
+      // again and got several identical entries (found 2026-12-16).
+      if (
+        current.open.some(
+          (r) =>
+            r.roster_id === current.roster.id &&
+            r.account_type === input.account_type &&
+            r.provider === provider &&
+            r.account_number === account &&
+            r.account_name === name,
+        )
+      )
+        return fail(409, "ALREADY_NOMINATED", "This account is already nominated");
       // Server-owned synthetic directory; the caller cannot manufacture a successful name check.
       const directory = {SIM1234:'Demo','SIM-ACCOUNT-A':'Mmiliki wa mfano','SIM-ACCOUNT-B':'Joint Owner Demo'};
       const partnerName = directory[account] || 'SIM: human name review required';

@@ -63,9 +63,22 @@ Tested in code only, not live: a tenancy that fails to start and its retry butto
 
 **Open:** reaching the host's read limit returns a plain 500. A payment interrupted after its state changed but before its ledger was written shows as succeeded with no entries until the partner repeats the message.
 
+## Consent renewal and held payouts on SIM-002 (build 8035c04, test app)
+
+Two owners, consent withdrawn, two payouts of TZS 475,000 held. The founder signed in as each owner and gave each consent and approval.
+
+| Step | Result |
+| --- | --- |
+| Landlord nominates and approves SIM-ACCOUNT-A | Consent "waiting", approvals 1 of 2 |
+| Landlord requests release | Refused, 409: approve an eligible account first |
+| Joint owner ticks their own consent and approves | Consent "given", account in use at once (same account, so no new waiting period) |
+| Five release requests at the same moment | Released 0, 1, 1, 0, 0: two in total for two holds |
+| Two more, one after the other | Released 0 and 0 |
+
+The landlord's nomination was sent three times because the page did not confirm it. The two extras have no approvals and stay as evidence. The page now confirms each step, and an identical open nomination is refused.
+
 ## Not covered here
 
 - Registration and verification were not repeated in this run; the unit was already verified.
 - Phone width for this journey, and a complete run in each language (screens were mixed EN and SW).
 - Council bill, invoice and three-way reconciliation for this payment.
-- Release of the held payouts on SIM-002.

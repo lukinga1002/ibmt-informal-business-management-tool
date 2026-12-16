@@ -158,3 +158,15 @@ test("a renewal can be withdrawn again before it takes effect", async () => {
   await f.approve("B", id);
   assert.equal((await f.call("A", { action: "releaseHeld" })).status, 409);
 });
+
+test("the same account cannot be nominated twice while one is open, and a new one can follow a withdrawal", async () => {
+  const f = fixture();
+  assert.equal((await f.nominate("A", ...SAME)).status, 200);
+  assert.equal((await f.nominate("A", ...SAME)).code, "ALREADY_NOMINATED");
+  assert.equal((await f.nominate("B", ...SAME)).code, "ALREADY_NOMINATED");
+  assert.equal((await f.nominate("B", ...OTHER)).status, 200);
+  assert.equal(f.rows.Consent.length, 2, "a refused nomination records no consent");
+  await new Promise((r) => setTimeout(r, 20));
+  await f.call("B", { action: "withdraw", acknowledged: true });
+  assert.equal((await f.nominate("A", ...SAME)).status, 200);
+});
