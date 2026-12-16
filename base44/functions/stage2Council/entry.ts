@@ -175,8 +175,13 @@ export default async function (req) {
           ? "Settled while the IBMT-council contract was not signed; not invoiceable"
           : null,
         state: eligible ? "issued" : "non_payable_preview",
+        // This month's bills, and any earlier bill a late line came from.
         bill_ids: bills
-          .filter((b) => b.day.startsWith(input.month))
+          .filter(
+            (b) =>
+              b.day.startsWith(input.month) ||
+              (b.lines || []).some((l) => lines.some((line) => line.source_id === l.source_id)),
+          )
           .map((b) => b.id),
       };
       if (eligible) await db.SimCouncilInvoice.create(invoice);
@@ -185,6 +190,9 @@ export default async function (req) {
     }
     if (input.action === "recordReversalExceptions") {
       // Applies the reversal rules to payments reversed before they existed.
+      // Under the council's claim: two admins at once must not open two
+      // exceptions for one payout.
+      return await withCouncilBillingClaim(db, id, async () => {
       const reversed = new Set();
       for (const s of settlements) {
         const payment = await db.SimPayment.get(s.payment_id).catch(() => null);
@@ -194,6 +202,7 @@ export default async function (req) {
       for (const paymentId of reversed)
         results.push({ payment_id: paymentId, ...(await recordReversalLandlordState(app, paymentId)) });
       return json({ results, simulation: true });
+      });
     }
     if (input.action === "reconcile") {
       const ledger = [];

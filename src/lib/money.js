@@ -37,6 +37,9 @@ export const ACCOUNT_LABEL = {
   landlord_payable: { en: 'Landlord payable', sw: 'Inayodaiwa kwa mmiliki' },
   deposit_payable: { en: 'Deposit payable', sw: 'Amana inayodaiwa' },
   refunds: { en: 'Refunds issued', sw: 'Marejesho' },
+  council_fee_payable: { en: 'Council service fee payable', sw: 'Ada ya halmashauri inayodaiwa' },
+  partner_charge: { en: 'Partner charge', sw: 'Ada ya mshirika' },
+  landlord_recovery_receivable: { en: 'Unrecovered from landlord', sw: 'Haijarejeshwa na mwenye nyumba' },
 };
 
 export const ALERT_LABEL = {

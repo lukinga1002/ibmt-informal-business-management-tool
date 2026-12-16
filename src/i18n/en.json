@@ -1015,7 +1015,9 @@
     "recoveryOpen": "{count} unrecovered payout(s) open ({amount})",
     "recoveryTitle": "Unrecovered landlord payouts",
     "recoveryBody": "These payments were reversed after the landlord's share was paid out. The money has not been recovered. They stay open until a person resolves them under an approved policy.",
-    "recoveryState": "Open"
+    "recoveryState": "Open",
+    "recordReversals": "Record earlier reversals",
+    "reversalsRecorded": "Reversed payments checked: {checked}. New unrecovered payouts opened: {opened}. Nothing was deducted."
   },
   "councilTerms": {
     "title": "Council terms",
@@ -1790,5 +1792,65 @@
     "checkAccount": "Check that you are signed in with the correct account",
     "contact": "Contact the app administrator for access",
     "relogin": "Sign out and sign in again"
+  },
+  "roleAdmin": {
+    "nav": "Official roles",
+    "title": "Official roles",
+    "lede": "Only roles listed here open council, ward and commissioner screens. What a person writes in their own profile does not count.",
+    "active": "Active roles",
+    "activeBody": "Removing a role takes effect the next time the person opens a page.",
+    "noneActive": "No active roles.",
+    "unnamed": "No name on the account",
+    "since": "Since {when}",
+    "reason": "Reason (at least 10 characters)",
+    "reasonHint": "Kept in the audit log with your name.",
+    "revoke": "Remove role",
+    "revokeConfirm": "Yes, remove it",
+    "grantTitle": "Give a role",
+    "grantBody": "Check the appointment letter first. A new role replaces the person's current one.",
+    "email": "Account email",
+    "roleLabel": "Role",
+    "choose": "Choose",
+    "council": "Council",
+    "wards": "Wards, separated by commas",
+    "district": "District",
+    "region": "Region",
+    "grant": "Give role",
+    "granted": "Role given.",
+    "revoked": "Role removed.",
+    "migrateTitle": "Roles from the old system",
+    "migrateBody": "These people have an official role in their profile only. They may have written it themselves, so nothing moves until you tick a person you have checked.",
+    "noCandidates": "Nobody is waiting to be moved.",
+    "migrate": "Give roles to the people ticked",
+    "isMe": "This is your own account. Another administrator must do it.",
+    "role": {
+      "council_official": "Council official",
+      "mtaa_officer": "Ward or mtaa officer",
+      "district_commissioner": "District Commissioner",
+      "regional_commissioner": "Regional Commissioner",
+      "district_official": "District official",
+      "tra_admin": "TRA officer",
+      "ward_reporter": "Ward reporter",
+      "agent": "Licensed agent",
+      "operator": "Business operator",
+      "super_admin": "Platform administrator"
+    },
+    "result": {
+      "granted": "Role given",
+      "not_a_candidate": "Not waiting to be moved",
+      "self_grant_refused": "Refused: your own account",
+      "needs_council": "Not given: no council. Use the form above.",
+      "needs_wards": "Not given: no wards. Use the form above."
+    }
+  },
+  "councilPicker": {
+    "label": "Council",
+    "loading": "Loading councils…",
+    "choose": "Choose a council",
+    "none": "There are no councils in this environment.",
+    "localNote": "Local simulation only: this creates one fictional council, and a placeholder policy if there is none. Local records are lost when the server restarts.",
+    "creating": "Creating…",
+    "create": "Create local test data",
+    "reload": "Reload councils"
   }
 }

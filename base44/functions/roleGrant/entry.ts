@@ -33,7 +33,16 @@ export default async function (req) {
 
     if (action === "list") {
       const page = await db.RoleGrant.filter({ status: "active" }, "-created_date", 200);
-      return json({ grants: Array.isArray(page) ? page : page.items || [] });
+      const grants = Array.isArray(page) ? page : page.items || [];
+      // Names, so the admin screen never shows or asks for a raw user id.
+      const rows = await Promise.all(
+        grants.map(async (g) => {
+          const person = await db.User.get(g.subject_id).catch(() => null);
+          const council = g.council_id ? await db.Council.get(g.council_id).catch(() => null) : null;
+          return { ...g, name: person?.full_name || null, email: person?.email || null, council_name: council?.name || null };
+        }),
+      );
+      return json({ grants: rows });
     }
 
     // Migration from profile roles. A profile role may itself be the result of
@@ -53,6 +62,8 @@ export default async function (req) {
         .filter((u) => GRANTED_ROLES.includes(u.data?.ibmt_role) && !granted.has(u.id))
         .map((u) => ({
           subject_id: u.id,
+          is_me: u.id === user.id,
+          name: u.full_name || null,
           email: u.email,
           profile_role: u.data.ibmt_role,
           council_id: u.data.council_id || null,
@@ -93,7 +104,12 @@ export default async function (req) {
     if (reason.length < 10) return fail(422, "VALIDATION", "Record the reason (at least 10 characters)");
 
     if (action === "grant") {
-      const subjectId = cleanText(input.subject_id);
+      // By exact account email from the screen, or by id.
+      const email = cleanText(input.email).toLowerCase();
+      const found = email ? await db.User.filter({ email }, "created_date", 1, 0) : [];
+      const match = (Array.isArray(found) ? found : found.items || [])[0];
+      if (email && !match) return fail(404, "NOT_FOUND", "No account uses that email");
+      const subjectId = match ? match.id : cleanText(input.subject_id);
       const role = cleanText(input.ibmt_role);
       if (!GRANTED_ROLES.includes(role)) return fail(422, "VALIDATION", "Choose a privileged role");
       if (subjectId === user.id) return fail(409, "SELF_GRANT", "An admin does not grant roles to themselves");
@@ -103,6 +119,8 @@ export default async function (req) {
       const wards = Array.isArray(input.ward_ids) ? input.ward_ids.map(cleanText).filter(Boolean) : [];
       if (role === "council_official" && !councilId) return fail(422, "VALIDATION", "A council official needs a council");
       if (role === "mtaa_officer" && !wards.length) return fail(422, "VALIDATION", "A ward officer needs at least one ward");
+      if (role === "district_commissioner" && !cleanText(input.district)) return fail(422, "VALIDATION", "A District Commissioner needs a district");
+      if (role === "regional_commissioner" && !cleanText(input.region)) return fail(422, "VALIDATION", "A Regional Commissioner needs a region");
       if (councilId && !(await db.Council.get(councilId).catch(() => null))) return fail(422, "VALIDATION", "Unknown council");
       const now = new Date().toISOString();
       // One active grant per user: an earlier one is revoked, not edited.

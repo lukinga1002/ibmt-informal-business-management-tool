@@ -16,7 +16,7 @@ const swKeys = new Map(flat(sw));
 export function releaseScreens() {
   const app = read("src/App.jsx");
   const imports = {};
-  for (const m of app.matchAll(/import\s+(\w+)\s+from\s+'@\/([^']+)'/g)) imports[m[1]] = m[2];
+  for (const m of app.matchAll(/import\s+(\w+)\s+from\s+['"]@\/([^'"]+)['"]/g)) imports[m[1]] = m[2];
   const routes = [...app.matchAll(/<Route\s+path="[^"]+"\s+element=\{(.*?)\}\s*\/>/g)].map((m) => m[1]);
   const start = new Set();
   for (const el of routes.filter((r) => !/ModuleGate/.test(r))) for (const m of el.matchAll(/<(\w+)/g)) if (imports[m[1]]) start.add(imports[m[1]]);
@@ -37,8 +37,8 @@ export function releaseScreens() {
     const f = stack.pop();
     if (seen.has(f)) continue;
     seen.add(f);
-    for (const m of readFileSync(f, "utf8").matchAll(/from\s+'([@.][^']+)'/g)) {
-      const r = resolve(m[1], f);
+    for (const m of readFileSync(f, "utf8").matchAll(/(?:from|import)\s*\(?\s*(['"])([@.][^'"]+)\1/g)) {
+      const r = resolve(m[2], f);
       if (r && /\.jsx?$/.test(r) && !seen.has(r)) stack.push(r);
     }
   }

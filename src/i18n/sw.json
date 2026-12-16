@@ -1015,7 +1015,9 @@
     "recoveryOpen": "Malipo {count} ya mwenye nyumba hayajarejeshwa ({amount})",
     "recoveryTitle": "Malipo ya wenye nyumba yasiyorejeshwa",
     "recoveryBody": "Malipo haya yalirejeshwa baada ya sehemu ya mwenye nyumba kulipwa. Fedha hazijarejeshwa. Yanabaki wazi hadi mtu ayatatue kwa sera iliyoidhinishwa.",
-    "recoveryState": "Wazi"
+    "recoveryState": "Wazi",
+    "recordReversals": "Rekodi marejesho ya awali",
+    "reversalsRecorded": "Malipo yaliyorejeshwa yaliyokaguliwa: {checked}. Malipo mapya yasiyorejeshwa yaliyofunguliwa: {opened}. Hakuna kilichokatwa."
   },
   "councilTerms": {
     "title": "Masharti ya halmashauri",
@@ -1790,5 +1792,65 @@
     "checkAccount": "Hakikisha umeingia kwa akaunti sahihi",
     "contact": "Wasiliana na msimamizi wa programu kuomba ufikiaji",
     "relogin": "Toka kisha uingie tena"
+  },
+  "roleAdmin": {
+    "nav": "Wajibu wa maafisa",
+    "title": "Wajibu wa maafisa",
+    "lede": "Wajibu ulioorodheshwa hapa pekee ndio unaofungua kurasa za halmashauri, kata na wakuu. Anachoandika mtu kwenye wasifu wake hakihesabiki.",
+    "active": "Wajibu unaotumika",
+    "activeBody": "Kuondoa wajibu kunaanza kutumika mtu anapofungua ukurasa tena.",
+    "noneActive": "Hakuna wajibu unaotumika.",
+    "unnamed": "Akaunti haina jina",
+    "since": "Tangu {when}",
+    "reason": "Sababu (angalau herufi 10)",
+    "reasonHint": "Inahifadhiwa kwenye kumbukumbu za ukaguzi pamoja na jina lako.",
+    "revoke": "Ondoa wajibu",
+    "revokeConfirm": "Ndiyo, uondoe",
+    "grantTitle": "Toa wajibu",
+    "grantBody": "Hakiki barua ya uteuzi kwanza. Wajibu mpya unachukua nafasi ya wajibu wa sasa wa mtu huyo.",
+    "email": "Barua pepe ya akaunti",
+    "roleLabel": "Wajibu",
+    "choose": "Chagua",
+    "council": "Halmashauri",
+    "wards": "Kata, zikitenganishwa kwa koma",
+    "district": "Wilaya",
+    "region": "Mkoa",
+    "grant": "Toa wajibu",
+    "granted": "Wajibu umetolewa.",
+    "revoked": "Wajibu umeondolewa.",
+    "migrateTitle": "Wajibu wa mfumo wa zamani",
+    "migrateBody": "Watu hawa wana wajibu wa afisa kwenye wasifu wao pekee. Huenda waliuandika wenyewe, hivyo hakuna kinachohamishwa hadi uchague mtu uliyemhakiki.",
+    "noCandidates": "Hakuna anayesubiri kuhamishwa.",
+    "migrate": "Wape wajibu waliochaguliwa",
+    "isMe": "Hii ni akaunti yako. Msimamizi mwingine lazima afanye hivyo.",
+    "role": {
+      "council_official": "Afisa wa halmashauri",
+      "mtaa_officer": "Afisa wa kata au mtaa",
+      "district_commissioner": "Mkuu wa Wilaya",
+      "regional_commissioner": "Mkuu wa Mkoa",
+      "district_official": "Afisa wa wilaya",
+      "tra_admin": "Afisa wa TRA",
+      "ward_reporter": "Mtoa taarifa wa kata",
+      "agent": "Wakala aliyeidhinishwa",
+      "operator": "Mwendesha biashara",
+      "super_admin": "Msimamizi mkuu wa mfumo"
+    },
+    "result": {
+      "granted": "Wajibu umetolewa",
+      "not_a_candidate": "Hayumo kwenye orodha",
+      "self_grant_refused": "Imekataliwa: akaunti yako",
+      "needs_council": "Haukutolewa: hakuna halmashauri. Tumia fomu iliyo juu.",
+      "needs_wards": "Haukutolewa: hakuna kata. Tumia fomu iliyo juu."
+    }
+  },
+  "councilPicker": {
+    "label": "Halmashauri",
+    "loading": "Inapakia halmashauri…",
+    "choose": "Chagua halmashauri",
+    "none": "Hakuna halmashauri katika mazingira haya.",
+    "localNote": "Majaribio ya kompyuta hii pekee: hii inaunda halmashauri moja ya kubuni, na sera ya muda kama hakuna. Kumbukumbu hizi hupotea seva inapowashwa upya.",
+    "creating": "Inaunda…",
+    "create": "Unda data ya majaribio",
+    "reload": "Pakia halmashauri upya"
   }
 }

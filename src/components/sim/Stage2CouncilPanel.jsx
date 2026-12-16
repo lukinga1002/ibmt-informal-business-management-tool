@@ -73,6 +73,9 @@ export default function Stage2CouncilPanel({ councilId, admin = false }) {
               <Button disabled={busy} onClick={() => run("reconcile")}>
                 {t("councilMoney.reconcile")}
               </Button>
+              <Button className="h-auto min-h-10 max-w-full whitespace-normal text-left" variant="outline" disabled={busy} onClick={() => run("recordReversalExceptions")}>
+                {t("councilMoney.recordReversals")}
+              </Button>
             </div>
           )}
           <p>
@@ -108,6 +111,14 @@ export default function Stage2CouncilPanel({ councilId, admin = false }) {
             <p>
               {t(`councilMoney.state.${result.invoice.state}`)} · {tzs(result.invoice.amount)}
               {result.invoice.excluded_lines?.length ? ` · ${t("councilMoney.excluded", { count: result.invoice.excluded_lines.length, amount: tzs(result.invoice.excluded_amount) })}` : ""}
+            </p>
+          )}
+          {result?.results && (
+            <p role="status">
+              {t("councilMoney.reversalsRecorded", {
+                checked: result.results.length,
+                opened: result.results.reduce((sum, row) => sum + row.exceptions, 0),
+              })}
             </p>
           )}
           {result?.result && (

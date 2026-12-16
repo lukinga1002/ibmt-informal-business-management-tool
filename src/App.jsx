@@ -84,6 +84,7 @@ import WardVerification from '@/pages/rent/ward/Verification';
 import RegistrationCertificate from '@/pages/rent/certificate/Own';
 import PublicCertificate from '@/pages/certificate/Public';
 import MoneyEngine from '@/pages/rent/sim/Engine';
+import RoleAdmin from '@/pages/rent/admin/Roles';
 import LandlordPayouts from '@/pages/rent/landlord/Payouts';
 import PrivacyCentre from '@/pages/privacy/Index';
 
@@ -167,6 +168,7 @@ const AuthenticatedApp = () => {
         <Route path="/rent/landlord/cases" element={<WorkspaceGuard allow={['landlord']}><LandlordCases /></WorkspaceGuard>} />
         <Route path="/rent/landlord/payouts" element={<PayoutOwnerGuard><LandlordPayouts /></PayoutOwnerGuard>} />
         <Route path="/rent/sim" element={<WorkspaceGuard adminOnly><MoneyEngine /></WorkspaceGuard>} />
+        <Route path="/rent/roles" element={<WorkspaceGuard adminOnly><RoleAdmin /></WorkspaceGuard>} />
         <Route path="/privacy" element={<PrivacyCentre />} />
         <Route path="/rent/landlord/register" element={<WorkspaceGuard allow={['landlord']}><LandlordRegister /></WorkspaceGuard>} />
         <Route path="/rent/pangisha" element={<WorkspaceGuard allow={['landlord', 'agent']}><Pangisha /></WorkspaceGuard>} />

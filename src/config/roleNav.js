@@ -18,6 +18,7 @@ import {
   Signature,
   Table2,
   UserCheck,
+  Users,
 } from 'lucide-react';
 
 /**
@@ -116,6 +117,7 @@ export const ROLE_NAV = {
         { to: '/rent/ward', labelKey: 'roles.mtaa_officer', Icon: MapPin },
         { to: '/rent/council', labelKey: 'nav.oversight', Icon: Landmark },
         { to: '/rent/sim', labelKey: 'r7.simulation', Icon: Gauge },
+        { to: '/rent/roles', labelKey: 'roleAdmin.nav', Icon: Users },
       ],
     },
   ],
