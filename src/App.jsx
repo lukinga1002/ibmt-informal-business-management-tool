@@ -83,6 +83,7 @@ import AssistedRegister from '@/pages/rent/assisted/Register';
 import WardVerification from '@/pages/rent/ward/Verification';
 import RegistrationCertificate from '@/pages/rent/certificate/Own';
 import PublicCertificate from '@/pages/certificate/Public';
+import PublicFrame from '@/components/public/PublicFrame';
 import MoneyEngine from '@/pages/rent/sim/Engine';
 import RoleAdmin from '@/pages/rent/admin/Roles';
 import LandlordPayouts from '@/pages/rent/landlord/Payouts';
@@ -128,8 +129,8 @@ const AuthenticatedApp = () => {
       <Route path="/data-rights" element={<DataRights />} />
       <Route path="/rent" element={<RentHub />} />
       <Route path="/rent/access/:entry" element={<RentAccess />} />
-      <Route path="/rent/join" element={<RentJoin />} />
-      <Route path="/rent/tenant/join/:code" element={<TenantJoin />} />
+      <Route path="/rent/join" element={<PublicFrame><RentJoin /></PublicFrame>} />
+      <Route path="/rent/tenant/join/:code" element={<PublicFrame><TenantJoin /></PublicFrame>} />
       <Route path="/cert/:certificateNo" element={<PublicCertificate />} />
       <Route path="/lease/:code" element={<PublicLease />} />
 
