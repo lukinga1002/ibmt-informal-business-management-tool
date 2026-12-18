@@ -155,3 +155,12 @@ as an end time; the code-request button shows to a non-owner admin; no confirmat
 name review; raw `TENANT_MODULE` code on the tenant home; the payout form does not warn that a
 mobile-money share above the wallet limit will be held, and a `held_limit` settlement records no
 reason and raises no alert; language switch shown twice at about 650 px.
+
+### Duplicate payment and mock partner fixes, live (2026-12-18)
+
+| Step | Build | Result |
+|---|---|---|
+| Start again on SIM-009's tenancy while 000012 is open | `8db4b9b` | 409 `PAYMENT_ALREADY_OPEN`; SW message names IBMT-SIM-2026-000012; no new payment. The message showed at the top of the page, far from the button (moved in `c0109a8`). |
+| Partner reports failure on 000012 | `8db4b9b` | Refused 409 `STATUS_MISMATCH` and a status-mismatch alert: the mock status check said "succeeded" for every reference not ending in 9, so no unpaid payment could be failed. Alert kept as evidence. |
+| Partner reports failure on 000012 | `c0109a8` | 200; 000012 "Imeshindikana"; no new alert; ledger unchanged (56 entries, 7,955,000 each side). |
+| Start again | `c0109a8` | 200; IBMT-SIM-2026-000013 "Imeanzishwa"; green SW confirmation with the reference just under the start button. |
