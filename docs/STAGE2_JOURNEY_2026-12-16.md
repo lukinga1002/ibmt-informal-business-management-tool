@@ -103,3 +103,23 @@ Tests: `tests/stage2-admin-tasks.test.mjs` (5). Full suite on `dbea4e2`: 156 pas
 - Phone width for this journey, and a complete run in each language (screens were mixed EN and SW).
 - Giving, removing or migrating a role through the new screen. Only the lists were opened live.
 - Swahili for text the server writes: alert details, self-test names and the stored result of an approval are still English on the admin simulation page.
+
+## Registration and verification replay (2026-12-18, build 36c700e)
+
+Test app only, synthetic accounts. The founder signed in to each account, ticked consent
+and pressed every submit, grant and decision button.
+
+| Step | Account | Result |
+|---|---|---|
+| Deploy `36c700e` | — | First run lost the network after the entities synced (18 functions and the site not deployed); second run deployed all 48 functions and the site, exit 0. 0 dist files contain the production app id. |
+| Council choices | landlord | `/rent/join` and `/rent/landlord/register` offer only SIMULATION - Test Council and SIMULATION - Test Ward (before: Kinondoni and Ubungo, which do not exist in the test app). |
+| Officer page, no role | landlord | `/rent/ward/verification` shows "Not permitted for your role". |
+| Register | landlord | `landlordRegister` 200: property SIM-PROP-reg-e0465190-47d1-42ae-a614-5496fedae927, unit IBMT-UNIT-2026-94777027 (SIM Unit 8A, TZS 500,000, vacant), case IBMT-REG-2026-48590235 `submitted`. |
+| Give ward officer role | admin | official2: Ward or mtaa officer, SIMULATION - Test Council, SIMULATION - Test Ward (replaces Other Test Council official). official1 unchanged. |
+| Queue | official2 | `registrationQueue` 200: 4 cases, all SIMULATION - Test Ward in Test Council; reply carries no phone, consent record or file location. |
+| Approve | official2 | `decideRegistration` 200: certificate IBMT-CERT-2026-01003 for IBMT-UNIT-2026-94777027; queue now 3 waiting. |
+| Public check | official2 | `/cert/IBMT-CERT-2026-01003`: valid; ward, mtaa, district, unit, date, owner name shortened; no address, meter or rent. |
+
+Open: the case was approved with no ownership document (the `/rent/join` form asks for none);
+the stored consent language and wording version were not read back on screen; three older
+synthetic cases (12 Nov) remain in the queue.
