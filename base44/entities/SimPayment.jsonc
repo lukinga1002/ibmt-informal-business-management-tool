@@ -110,6 +110,19 @@
       ],
       "default": "initiated"
     },
+    "mock_partner_outcome": {
+      "type": "string",
+      "enum": ["succeeded", "failed"],
+      "description": "Simulation only: what the mock partner itself reported, read by its status check. Written once."
+    },
+    "mock_partner_reference": {
+      "type": "string",
+      "description": "Simulation only: the provider reference the mock partner reported with"
+    },
+    "mock_partner_at": {
+      "type": "string",
+      "description": "Simulation only: when the mock partner reported"
+    },
     "failure_reason": {
       "type": "string",
       "description": "Why the payment failed when the system closed it, e.g. duplicate_start"

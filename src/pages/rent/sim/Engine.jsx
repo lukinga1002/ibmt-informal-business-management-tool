@@ -75,12 +75,17 @@ export default function MoneyEngine() {
         {tt(SIM_NOTICE)}
       </Notice>
 
-      {error && <Notice tone="danger" className="mt-4">{errorText(error)}</Notice>}
 
       <div className="space-y-6">
         <CouncilTermsPanel admin />
         <Stage2CouncilPanel admin />
         <SplitPanel onStart={start} busy={busy} />
+        {/* Next to the start button, so the result is seen on a phone without scrolling up. */}
+        {error && (
+          <div role="alert">
+            <Notice tone="danger">{errorText(error)}</Notice>
+          </div>
+        )}
         {started && (
           <div role="status">
             <Notice tone="positive">

@@ -15,6 +15,13 @@
  */
 import { RuleError } from './ruleError.ts';
 
+/** What the mock partner reported for a payment, as its status endpoint reads it. */
+export function mockPartnerRecord(payment) {
+  return payment && payment.mock_partner_outcome
+    ? { outcome: payment.mock_partner_outcome, provider_reference: payment.mock_partner_reference || null }
+    : null;
+}
+
 export const MOCK_PARTNER = {
   provider: 'mock_partner',
   name: 'Mock partner (simulation)',
@@ -348,14 +355,20 @@ export async function verifySignature(secret, payload, signature) {
 /**
  * The mock partner's own status endpoint. A real provider is asked separately,
  * so a callback's word is never taken on its own.
+ *
+ * It answers from what the mock partner itself reported for that reference
+ * (`recorded`), and "pending" when it has reported nothing, as a real partner
+ * would for a payment the tenant has not made. A reference ending in 9 is
+ * always declined, so a success report for it shows the mismatch path.
  */
-export function mockProviderStatus({ provider_reference, amount }) {
+export function mockProviderStatus({ provider_reference, amount, recorded = null }) {
   const value = wholeTZS(amount);
   const declined = String(provider_reference || '').endsWith('9');
+  const own = recorded && recorded.provider_reference === provider_reference ? recorded.outcome : null;
   return {
     provider: MOCK_PARTNER.provider,
     provider_reference,
-    status: declined ? 'failed' : 'succeeded',
+    status: declined ? 'failed' : own || 'pending',
     amount: value,
     checked_at: new Date().toISOString(),
     simulation: true,

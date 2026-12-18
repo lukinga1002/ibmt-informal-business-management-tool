@@ -12,6 +12,7 @@ registerHooks({
 });
 
 const simPayment = (await import("../base44/functions/simPayment/entry.ts")).default;
+const { MOCK_PARTNER, hmacHex } = await import("../base44/shared/r7.ts");
 
 // Found live on 2026-12-18: two presses of "start" made IBMT-SIM-2026-000011 and -000012
 // for the same tenancy. docs/STAGE2_JOURNEY_2026-12-16.md.
@@ -140,4 +141,61 @@ test("the start button sends one key per form and shows the started reference", 
       assert.ok(typeof key === "string" && key.length > 10, `${lang} string missing`);
     assert.match(strings.errors.PAYMENT_ALREADY_OPEN, /\{reference\}/);
   }
+});
+
+// Found live on 2026-12-18: "partner reports failure" on IBMT-SIM-2026-000012 was refused,
+// because the mock status check answered "succeeded" for any reference not ending in 9.
+
+test("the mock partner can report a failure on an unpaid payment, which frees the tenancy", async () => {
+  const w = world();
+  const first = await w.admin({ ...rent, idempotency_key: "k1" });
+  const status = await w.admin({ action: "status", payment_id: first.body.payment.id });
+  assert.equal(status.body.provider_check.status, "pending", "nothing reported yet: the partner says pending, not succeeded");
+  const failed = await w.admin({ action: "partnerNotify", payment_id: first.body.payment.id, outcome: "failed" });
+  assert.equal(failed.status, 200, JSON.stringify(failed.body));
+  assert.equal(w.records.SimPayment[0].state, "failed");
+  assert.equal(w.records.PaymentAlert.length, 0);
+  assert.equal(w.records.LedgerEntry.length, 0);
+  const next = await w.admin({ ...rent, idempotency_key: "k2" });
+  assert.equal(next.status, 200, JSON.stringify(next.body));
+});
+
+test("a signed success the mock partner never reported is refused and goes to the alert queue", async () => {
+  const w = world();
+  const first = await w.admin({ ...rent, idempotency_key: "k1" });
+  const id = first.body.payment.id;
+  const provider_reference = "SIM-FORGED-1";
+  const signature = await hmacHex(MOCK_PARTNER.secret, `${provider_reference}|${id}|120000|succeeded`);
+  const forged = await w.admin({ action: "callback", payment_id: id, provider_reference, amount: 120000, status: "succeeded", signature });
+  assert.deepEqual([forged.status, forged.body.code], [409, "STATUS_MISMATCH"]);
+  assert.equal(w.records.SimPayment[0].state, "initiated");
+  assert.equal(w.records.LedgerEntry.length, 0);
+  assert.equal(w.records.PaymentAlert[0].kind, "status_mismatch");
+});
+
+test("a reported outcome is final: a later contrary report is refused and the first record kept", async () => {
+  const w = world();
+  const first = await w.admin({ ...rent, idempotency_key: "k1" });
+  const id = first.body.payment.id;
+  assert.equal((await w.admin({ action: "partnerNotify", payment_id: id, outcome: "succeeded" })).status, 200);
+  const before = w.records.SimPayment[0].provider_status_check;
+  const contrary = await w.admin({ action: "partnerNotify", payment_id: id, outcome: "failed" });
+  assert.equal(contrary.status, 409);
+  assert.equal(w.records.SimPayment[0].mock_partner_outcome, "succeeded");
+  assert.equal(w.records.SimPayment[0].state, "succeeded");
+  assert.deepEqual(w.records.SimPayment[0].provider_status_check, before, "the check that confirmed the success is kept");
+});
+
+test("a reference ending in 9 is still declined, so a success report for it raises the mismatch alert", async () => {
+  const w = world();
+  const first = await w.admin({ ...rent, idempotency_key: "k1" });
+  const res = await w.admin({ action: "partnerNotify", payment_id: first.body.payment.id, outcome: "succeeded", provider_reference: "SIM-ENDS-IN-9" });
+  assert.deepEqual([res.status, res.body.code], [409, "STATUS_MISMATCH"]);
+  assert.equal(w.records.PaymentAlert[0].kind, "status_mismatch");
+  assert.equal(w.records.LedgerEntry.length, 0);
+});
+
+test("the start refusal sits next to the start button", () => {
+  const page = readFileSync(new URL("../src/pages/rent/sim/Engine.jsx", import.meta.url), "utf8");
+  assert.ok(page.indexOf("errorText(error)") > page.indexOf("<SplitPanel"), "the error renders after the form, not above the page");
 });

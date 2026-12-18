@@ -12,6 +12,7 @@ import {
   computeSplit,
   hmacHex,
   ledgerTotals,
+  mockPartnerRecord,
   mockProviderStatus,
   runWorkedExamples,
   statePath,
@@ -298,9 +299,11 @@ export default async function (req) {
       if (!isAdmin && payment.landlord_id !== user.id && payment.tenant_id !== user.id && payment.created_by_id !== user.id) {
         return fail(403, 'FORBIDDEN', 'That simulated payment is not yours');
       }
+      const recorded = mockPartnerRecord(payment);
       const check = mockProviderStatus({
-        provider_reference: payment.provider_reference || payment.reference,
+        provider_reference: payment.provider_reference || recorded?.provider_reference || `SIM-${payment.reference}`,
         amount: payment.tenant_pays,
+        recorded,
       });
       return json({ payment_id: payment.id, state: payment.state, provider_check: check, simulation: true });
     }
@@ -312,9 +315,18 @@ export default async function (req) {
         if (!isAdmin) return fail(403, 'FORBIDDEN', 'Only the platform admin plays the mock partner');
         const signFor = cleanText(payload.payment_id);
         const outcome = cleanText(payload.outcome) || 'succeeded';
+        if (!['succeeded', 'failed'].includes(outcome)) return fail(422, 'VALIDATION', 'The partner reports succeeded or failed');
         const row = await base44.asServiceRole.entities.SimPayment.get(signFor).catch(() => null);
         if (!row) return fail(404, 'NOT_FOUND', 'Unknown simulated payment');
         payload.provider_reference = cleanText(payload.provider_reference) || row.provider_reference || `SIM-${row.reference}`;
+        // The mock partner keeps its own record of what it reported, once: a
+        // final outcome is never rewritten, so a later contrary report is checked
+        // against the first and refused. Only the first writer of two wins.
+        if (!row.mock_partner_outcome)
+          await base44.asServiceRole.entities.SimPayment.updateMany(
+            { id: row.id, mock_partner_outcome: null },
+            { $set: { mock_partner_outcome: outcome, mock_partner_reference: payload.provider_reference, mock_partner_at: new Date().toISOString() } },
+          );
         payload.status = outcome;
         payload.amount = wholeTZS(row.tenant_pays);
         payload.payment_id = signFor;
@@ -363,15 +375,16 @@ export default async function (req) {
       }
 
       // 3. Confirm separately with the partner's status endpoint.
-      const statusCheck = mockProviderStatus({ provider_reference: providerReference, amount: payment.tenant_pays });
+      const statusCheck = mockProviderStatus({ provider_reference: providerReference, amount: payment.tenant_pays, recorded: mockPartnerRecord(payment) });
       if (statusCheck.status !== claimedStatus) {
-        await base44.asServiceRole.entities.SimPayment.update(payment.id, { provider_status_check: statusCheck });
+        // The refused check is kept on the alert, not on the payment: writing it
+        // there replaced the check that confirmed an earlier, real success.
         await raiseAlert(base44, {
           payment_id: payment.id,
           provider_reference: providerReference,
           kind: 'status_mismatch',
           detail: 'The callback status and the separate status check disagree',
-          observed: { claimed: claimedStatus, checked: statusCheck.status },
+          observed: { claimed: claimedStatus, checked: statusCheck.status, checked_at: statusCheck.checked_at },
         });
         return fail(409, 'STATUS_MISMATCH', 'The callback and the status check disagree. The payment was not credited.');
       }
