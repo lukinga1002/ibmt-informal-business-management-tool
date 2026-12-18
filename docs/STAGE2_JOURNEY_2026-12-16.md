@@ -177,3 +177,4 @@ Still open from this step: the partner buttons stay on a payment that has alread
 | Role loading | Header shows "Inapakia" until the session arrives, then the name and role; no "Mgeni wa umma", no "Hakuna ruhusa" seen while loading (admin). |
 
 Still to check with the other accounts: the loading guard for a non-admin (official, landlord), the lease "sign next" notice and new Swahili clauses (landlord), the tenant home without the raw flag name (tenant), the decision reason label (official). The held-share reason and alert apply to settlements from this build on; 000011 and 000013 were held before it.
+| Official 2, `/rent/ward/verification` | Spinner and "Inapakia" while the role loads, then the queue (3 waiting); no "Hakuna ruhusa", no "Mgeni wa umma". Opening "Amua" shows the reason box labelled "Sababu ya uamuzi wako" (linked label; save stays off until 10 characters). Closed with "Ghairi"; nothing saved. No overflow at 375 px. |
