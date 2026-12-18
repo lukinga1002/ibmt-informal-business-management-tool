@@ -164,3 +164,6 @@ reason and raises no alert; language switch shown twice at about 650 px.
 | Partner reports failure on 000012 | `8db4b9b` | Refused 409 `STATUS_MISMATCH` and a status-mismatch alert: the mock status check said "succeeded" for every reference not ending in 9, so no unpaid payment could be failed. Alert kept as evidence. |
 | Partner reports failure on 000012 | `c0109a8` | 200; 000012 "Imeshindikana"; no new alert; ledger unchanged (56 entries, 7,955,000 each side). |
 | Start again | `c0109a8` | 200; IBMT-SIM-2026-000013 "Imeanzishwa"; green SW confirmation with the reference just under the start button. |
+| Partner reports success on 000013 | `c0109a8` | 200; "Imefanikiwa"; council 15,000 + partner 10,000 + landlord 475,000; six new ledger lines (56 → 62), debits = credits = 8,955,000; landlord share held at the wallet limit; no new alert. Checked at 375 px, no overflow. |
+
+Still open from this step: the partner buttons stay on a payment that has already succeeded (pressing them is refused and raises an alert).
