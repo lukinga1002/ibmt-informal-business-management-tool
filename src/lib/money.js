@@ -50,6 +50,7 @@ export const ALERT_LABEL = {
   state_violation: { en: 'Illegal state move', sw: 'Mabadiliko ya hali haramu' },
   rate_limited: { en: 'Rate limited', sw: 'Maombi mengi mno' },
   payout_held: { en: 'Landlord share held', sw: 'Sehemu ya mwenye nyumba imezuiliwa' },
+  ledger_missing: { en: 'Succeeded, ledger not written', sw: 'Imefanikiwa, leja haijaandikwa' },
 };
 
 /*

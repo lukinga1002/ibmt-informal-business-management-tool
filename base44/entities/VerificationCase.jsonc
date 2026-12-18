@@ -153,6 +153,14 @@
       "type": "string",
       "format": "date-time"
     },
+    "decision_lock": {
+      "type": "string",
+      "description": "Short claim held while one decision is saved (shared/recordClaim.ts)"
+    },
+    "decision_lock_at": {
+      "type": "string",
+      "format": "date-time"
+    },
     "otp_sent_at": {
       "type": "string",
       "format": "date-time",

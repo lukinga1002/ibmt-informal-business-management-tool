@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { formatDate } from '@/lib/format';
 import { useT } from '@/i18n/I18nContext';
 import { DISCLAIMER } from '@/config/r3';
+import QrImage from '@/components/ibmt/QrImage';
 
 /**
  * The registration certificate. It carries the ward and mtaa only — never the
@@ -65,7 +66,6 @@ export default function RegistrationCertificate() {
   }
 
   const verifyUrl = `${window.location.origin}/cert/${record.certificate_no}`;
-  const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(verifyUrl)}`;
 
   return (
     <div className="space-y-4">
@@ -85,7 +85,7 @@ export default function RegistrationCertificate() {
             <h1 className="mt-1 font-heading text-xl font-semibold text-navy">Cheti cha Usajili wa Nyumba</h1>
             <p className="mt-1 text-[12px] text-muted-foreground">Registration certificate · IBMT Rent</p>
           </div>
-          <img src={qrSrc} alt={`QR: ${record.certificate_no}`} className="h-[110px] w-[110px]" />
+          <QrImage value={verifyUrl} size={200} alt={`QR: ${record.certificate_no}`} className="h-[110px] w-[110px]" />
         </header>
 
         <dl className="mt-4 divide-y divide-border text-[13px]">

@@ -16,6 +16,51 @@ import { trustedMe } from '../../shared/trustedRole.ts';
  */
 const CASE_STATUSES = ['submitted', 'queried'];
 
+/**
+ * Every queue read is recorded against each landlord whose record was shown, so
+ * the landlord sees in the privacy desk which office opened it, and why
+ * (PDPA accountability; triage 2026-12-18). One row per landlord, record and
+ * office per day, so refreshing the page does not flood the log. The officer's
+ * own id goes to the audit log, which only the admin reads.
+ */
+async function logQueueRead(db, user, { admin, wards, recordType, shown }) {
+  const actorOrg = admin ? 'IBMT admin' : `Mtaa office: ${wards.join(', ')}`;
+  const actorRole = admin ? 'admin' : 'mtaa_officer';
+  const now = new Date();
+  const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
+  const today = asRows(
+    await db.AccessLog.filter({ record_type: recordType, actor_org: actorOrg, occurred_at: { $gte: dayStart } }, '-occurred_at', 500),
+  );
+  const seen = new Set(today.map((row) => `${row.subject_id}|${row.record_reference}`));
+  const fresh = [];
+  for (const item of shown) {
+    const key = `${item.subject_id}|${item.reference}`;
+    if (!item.subject_id || seen.has(key)) continue;
+    seen.add(key);
+    fresh.push({
+      subject_id: item.subject_id,
+      actor_role: actorRole,
+      actor_org: actorOrg,
+      purpose: 'Registration verification',
+      record_type: recordType,
+      record_reference: item.reference,
+      occurred_at: now.toISOString(),
+    });
+  }
+  if (fresh.length) await db.AccessLog.bulkCreate(fresh);
+  await db.AuditLog.create({
+    actor_id: user.id,
+    actor_role: actorRole,
+    action: 'registration_queue_read',
+    subject_type: recordType,
+    ward: wards.join(', ') || null,
+    council_id: (user.data && user.data.council_id) || null,
+    outcome: 'allowed',
+    occurred_at: now.toISOString(),
+    detail: { shown: shown.length, newly_logged: fresh.length },
+  });
+}
+
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -46,8 +91,15 @@ export default async function (req) {
       const unitIds = [...new Set(evidence.map((row) => row.unit_id))];
       const units = unitIds.length ? asRows(await db.RentalUnit.filter({ id: { $in: unitIds } }, '-created_date', 100)) : [];
       const unitOf = new Map(units.map((unit) => [unit.id, unit]));
+      const shownEvidence = evidence.filter((row) => unitOf.has(row.unit_id));
+      await logQueueRead(db, user, {
+        admin,
+        wards,
+        recordType: 'OwnershipEvidence',
+        shown: shownEvidence.map((row) => ({ subject_id: unitOf.get(row.unit_id).landlord_id, reference: unitOf.get(row.unit_id).unit_ref })),
+      });
       return json({
-        items: evidence.filter((row) => unitOf.has(row.unit_id)).map((row) => {
+        items: shownEvidence.map((row) => {
           const unit = unitOf.get(row.unit_id);
           return {
             id: row.id,
@@ -66,6 +118,12 @@ export default async function (req) {
     const status = cleanText(payload.status);
     const query = CASE_STATUSES.includes(status) ? { ...place, status } : place;
     const cases = asRows(await db.VerificationCase.filter(query, '-created_date', 50)).filter(mine);
+    await logQueueRead(db, user, {
+      admin,
+      wards,
+      recordType: 'VerificationCase',
+      shown: cases.map((row) => ({ subject_id: row.landlord_id, reference: row.case_ref })),
+    });
     return json({
       items: cases.map((row) => ({
         id: row.id,

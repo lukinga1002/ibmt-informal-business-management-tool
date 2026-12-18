@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { cleanText, fail, isoNow, json } from '../../shared/moneyOps.ts';
+import { requireModule } from '../../shared/moduleGate.ts';
 import { rateLimit, requesterKey } from '../../shared/r5.ts';
 
 const digits = (value) => cleanText(value).replace(/[^0-9]/g, '');
@@ -16,6 +17,9 @@ const digits = (value) => cleanText(value).replace(/[^0-9]/g, '');
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
+    // Switched off for Stage 2: see tenant_join_module in shared/moduleGate.ts.
+    const blocked = await requireModule(base44, 'tenant_join_module');
+    if (blocked) return blocked;
     const payload = await req.json().catch(() => ({}));
     const action = cleanText(payload.action) || 'open';
     const code = cleanText(payload.code);

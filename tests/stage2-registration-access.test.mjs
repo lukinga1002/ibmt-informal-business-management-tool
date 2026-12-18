@@ -81,7 +81,20 @@ function world(user, records = {}) {
         return row;
       },
       update: async (id, data) => { const row = find(id); if (!may("update", row)) refuse(); return Object.assign(row, data); },
-      updateMany: async () => ({ updated: 0 }),
+      // As hosted: atomic per record, and `field: null` matches a missing field (shared/recordClaim.ts).
+      updateMany: async (q, change) => {
+        const hits = (records[name] || []).filter((r) => may("update", r) && Object.entries(q).every(([k, v]) => (v === null ? r[k] == null : query(r, { [k]: v }))));
+        for (const row of hits) Object.assign(row, change.$set);
+        return { updated: hits.length };
+      },
+      bulkCreate: async (rows) => {
+        for (const data of rows) {
+          const row = { ...data, id: `${name}-${(records[name] ||= []).length + 1}`, created_by_id: scoped ? user.id : "service", created_date: "2026-12-16T08:00:00.000Z" };
+          if (!may("create", row)) refuse();
+          records[name].push(row);
+        }
+        return rows;
+      },
     };
   };
   const handles = (scoped) => new Proxy({}, { get: (_, name) => entity(name, scoped) });

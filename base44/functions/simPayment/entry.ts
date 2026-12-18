@@ -117,6 +117,38 @@ async function ledgerFor(base44, paymentId) {
   return page.items || page;
 }
 
+/**
+ * A payment can turn "succeeded" and stop before its ledger is written (a crash
+ * between the two). The partner's next repeat of the success message completes
+ * it (see step 5 below), but until
+ * then nothing showed the gap (triage 2026-12-18). Each read of the alert queue
+ * raises one open alert per such payment, after a short grace period so work in
+ * progress is not flagged.
+ */
+const LEDGER_GRACE_MS = 2 * 60 * 1000;
+
+async function flagUnpostedPayments(base44, now = Date.now()) {
+  const db = base44.asServiceRole.entities;
+  const succeeded = asRows(await db.SimPayment.filter({ state: 'succeeded' }, '-created_date', 50));
+  let raised = 0;
+  for (const payment of succeeded) {
+    const since = Date.parse(payment.succeeded_at || payment.updated_date || payment.created_date || '');
+    if (Number.isFinite(since) && now - since < LEDGER_GRACE_MS) continue;
+    if ((await ledgerFor(base44, payment.id)).length) continue;
+    const open = asRows(await db.PaymentAlert.filter({ payment_id: payment.id, kind: 'ledger_missing', state: 'open' }, '-created_date', 1));
+    if (open.length) continue;
+    await raiseAlert(base44, {
+      payment_id: payment.id,
+      provider_reference: payment.provider_reference,
+      kind: 'ledger_missing',
+      detail: 'Simulation: this payment succeeded but has no ledger entries yet; a repeat of the partner success message completes it',
+      observed: { reference: payment.reference || null, succeeded_at: payment.succeeded_at || null },
+    });
+    raised += 1;
+  }
+  return raised;
+}
+
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -571,6 +603,7 @@ export default async function (req) {
 
     if (action === 'alerts') {
       if (!isAdmin) return fail(403, 'FORBIDDEN', 'The alert queue is for the platform admin, so two people see a mismatch');
+      await flagUnpostedPayments(base44);
       const page = await base44.asServiceRole.entities.PaymentAlert.filter({ state: 'open' }, '-created_date', 50);
       const rows = page.items || page;
       return json({ alerts: rows, count: rows.length });

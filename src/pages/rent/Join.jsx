@@ -10,6 +10,7 @@ import JoinProfile from '@/components/rent/join/JoinProfile';
 import JoinUnits from '@/components/rent/join/JoinUnits';
 import JoinRent from '@/components/rent/join/JoinRent';
 import ShareLinks from '@/components/rent/join/ShareLinks';
+import { useModuleSettings } from '@/api/modules';
 import { base44 } from '@/api/base44Client';
 import { useCouncilChoices } from '@/hooks/useCouncilChoices';
 import { useCouncilSharingChoice } from '@/hooks/useCouncilSharingChoice';
@@ -35,6 +36,7 @@ const isPhone = (value) => /^(0\d{9}|255\d{9})$/.test(String(value || '').replac
  */
 export default function RentJoin() {
   const { t, tt, lang } = useT();
+  const joinLinksOn = useModuleSettings().isEnabled('tenant_join_module');
   const { state: councilState, councils } = useCouncilChoices();
   const [step, setStep] = useState(0);
   const [form, setForm] = useState({
@@ -196,7 +198,8 @@ export default function RentJoin() {
         </Notice>
 
         <Stage2PayoutPanel />
-        <ShareLinks units={result.units} />
+        {/* The tenant join link is switched off (tenant_join_module). */}
+        {joinLinksOn && <ShareLinks units={result.units} />}
 
         <Notice tone="policy" title={t('join.done.disclaimerTitle')}>
           {tt(DISCLAIMER)}

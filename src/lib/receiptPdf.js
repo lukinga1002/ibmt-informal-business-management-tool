@@ -1,20 +1,11 @@
 import { jsPDF } from 'jspdf';
+import QRCode from 'qrcode';
 import { formatAmount } from '@/lib/format';
 
-const qrImage = (data) => `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(data)}`;
-
+// Drawn locally: the QR used to be fetched from api.qrserver.com, sending the
+// receipt check link abroad (PDPA s.31; triage 2026-12-18).
 function qrDataUrl(data) {
-  return fetch(qrImage(data))
-    .then((response) => response.blob())
-    .then(
-      (blob) =>
-        new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = reject;
-          reader.readAsDataURL(blob);
-        }),
-    );
+  return QRCode.toDataURL(data, { width: 220, margin: 1 });
 }
 
 /**

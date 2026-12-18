@@ -10,9 +10,7 @@ import { base44 } from '@/api/base44Client';
 import { callFn, errorText } from '@/lib/r4';
 import { useT } from '@/i18n/I18nContext';
 
-const EMPTY = { unit_id: '', tenant_name: '', tenant_phone: '', nida_number: '', rent_amount: '', start_date: '', notes: '' };
-
-const digits = (value, max) => value.replace(/[^0-9]/g, '').slice(0, max);
+const EMPTY = { unit_id: '', tenant_name: '', tenant_phone: '', rent_amount: '', start_date: '', notes: '' };
 
 const maskNida = (value) => {
   const text = String(value || '');
@@ -21,7 +19,8 @@ const maskNida = (value) => {
 
 /**
  * Pangisha: the link a landlord or a licensed agent uses to capture an incoming
- * tenant against one of their units. The tenant's NIDA number is required, and
+ * tenant against one of their units. No NIDA number is asked for in Stage 2
+ * (data minimisation, triage 2026-12-18); older rows may still show a masked one. Recording
  * recording them issues the notice that names the council, the house and its
  * owner — and states that the signed contract is between tenant and landlord,
  * which the government does not enforce. Nothing is signed here.
@@ -82,10 +81,6 @@ export default function Pangisha() {
       setError({ key: 'pangisha.errors.required' });
       return;
     }
-    if (form.nida_number.length !== 20) {
-      setError({ key: 'pangisha.errors.nida' });
-      return;
-    }
     setBusy(true);
     setError(null);
     try {
@@ -94,7 +89,6 @@ export default function Pangisha() {
         unit_id: form.unit_id,
         tenant_name: form.tenant_name,
         tenant_phone: form.tenant_phone,
-        nida_number: form.nida_number,
         rent_amount: form.rent_amount,
         start_date: form.start_date,
         notes: form.notes,
@@ -174,17 +168,6 @@ export default function Pangisha() {
                   </option>
                 ))}
               </SelectControl>
-            )}
-          </Field>
-
-          <Field label={t('tenantJoin.nida')} required hint={t('pangisha.nidaHint')}>
-            {(props) => (
-              <TextInput
-                {...props}
-                inputMode="numeric"
-                value={form.nida_number}
-                onChange={(event) => setForm({ ...form, nida_number: digits(event.target.value, 20) })}
-              />
             )}
           </Field>
 

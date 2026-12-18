@@ -1,5 +1,6 @@
 import { ExternalLink } from 'lucide-react';
 import { useT } from '@/i18n/I18nContext';
+import QrImage from '@/components/ibmt/QrImage';
 
 /**
  * The QR carries the long verify code only. The public page it opens shows the
@@ -10,12 +11,12 @@ export default function LeaseQr({ code, label }) {
   if (!code) return null;
   const title = label || t('leaseDoc.qrCheck');
   const target = `${window.location.origin}/lease/${code}`;
-  const image = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(target)}`;
 
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <img
-        src={image}
+      <QrImage
+        value={target}
+        size={180}
         alt={t('leaseDoc.qrAlt')}
         width={112}
         height={112}

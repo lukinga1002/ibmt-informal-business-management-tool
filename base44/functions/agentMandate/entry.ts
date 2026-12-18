@@ -122,7 +122,11 @@ async function offer(base44, user, payload) {
     return fail(409, 'MANDATE_EXISTS', 'This unit already has a mandate in place. End it before naming another agent.');
   }
 
-  const row = await base44.entities.Mandate.create({
+  // Service role, after the checks above. A landlord used to be able to write a
+  // mandate straight into the database, marked active and with no licence check,
+  // which adds agent commission to the payment split (triage 2026-12-18). The
+  // access rules now refuse every direct create or update.
+  const row = await base44.asServiceRole.entities.Mandate.create({
     unit_id: unit.id,
     unit_ref: unit.unit_ref,
     council_id: unit.council_id || null,

@@ -48,8 +48,18 @@ export function reference(prefix) {
   return `IBMT-${prefix}-2026-${tail}${randomDigits(2)}`;
 }
 
+export const CERTIFICATE_PREFIX = 'IBMT-CERT-2026-';
+
 export function certificateNumber(sequence) {
-  return `IBMT-CERT-2026-${String(1000 + sequence).padStart(5, '0')}`;
+  return `${CERTIFICATE_PREFIX}${String(1000 + sequence).padStart(5, '0')}`;
+}
+
+/** The sequence inside a certificate number, or 0 for anything else. */
+export function certificateSequence(value) {
+  const text = String(value || '');
+  if (!text.startsWith(CERTIFICATE_PREFIX)) return 0;
+  const number = Number(text.slice(CERTIFICATE_PREFIX.length));
+  return Number.isFinite(number) && number > 1000 ? number - 1000 : 0;
 }
 
 export async function sha256(value) {

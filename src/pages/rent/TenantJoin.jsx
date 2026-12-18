@@ -7,6 +7,7 @@ import Field, { TextInput } from '@/components/ibmt/Field';
 import { Button } from '@/components/ui/button';
 import { callFn, errorText } from '@/lib/r4';
 import { useT } from '@/i18n/I18nContext';
+import ParkedNotice from '@/components/gates/ParkedNotice';
 
 const CHOICE = 'flex items-center gap-3 rounded-md border border-border px-3 py-2 text-[13px]';
 const digits = (value, max) => value.replace(/[^0-9]/g, '').slice(0, max);
@@ -73,6 +74,10 @@ export default function TenantJoin() {
         <div className="mx-auto h-7 w-7 animate-spin rounded-full border-4 border-border border-t-navy" />
       </div>
     );
+  }
+
+  if (notFound && notFound.err?.response?.data?.code === 'MODULE_OFF') {
+    return <ParkedNotice flag="tenant_join_module" />;
   }
 
   if (notFound) {

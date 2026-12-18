@@ -153,19 +153,8 @@
         }
       ]
     },
-    "create": {
-      "data.landlord_id": "{{user.id}}"
-    },
-    "update": {
-      "$or": [
-        {
-          "created_by_id": "{{user.id}}"
-        },
-        {
-          "data.landlord_id": "{{user.id}}"
-        }
-      ]
-    },
+    "create": false,
+    "update": false,
     "delete": {
       "user_condition": {
         "role": "admin"
