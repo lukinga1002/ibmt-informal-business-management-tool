@@ -2,6 +2,7 @@ import { useT } from '@/i18n/I18nContext';
 import SectionCard from '@/components/ibmt/SectionCard';
 import Notice from '@/components/ibmt/Notice';
 import { ACCOUNT_LABEL } from '@/lib/money';
+import { serverText } from '@/lib/serverText';
 
 /** The append-only ledger: a correction is a new mirror entry, never an edit. */
 export default function LedgerPanel({ entries = [], totals }) {
@@ -61,7 +62,7 @@ export default function LedgerPanel({ entries = [], totals }) {
                   <td className="ibmt-num py-2 pr-3 text-right">{entry.amount.toLocaleString('en-US')}</td>
                   <td className="ibmt-num py-2 pr-3">{entry.posting}</td>
                   <td className="py-2 text-muted-foreground">
-                    {entry.reason || (entry.reversal_of ? tt({ en: 'Reversing entry', sw: 'Kumbukumbu ya kurudisha' }) : '—')}
+                    {serverText(entry.reason, lang) || (entry.reversal_of ? tt({ en: 'Reversing entry', sw: 'Kumbukumbu ya kurudisha' }) : '—')}
                   </td>
                 </tr>
               ))}

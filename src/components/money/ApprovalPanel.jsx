@@ -6,6 +6,7 @@ import SectionCard from '@/components/ibmt/SectionCard';
 import AsyncBlock from '@/components/gov/AsyncBlock';
 import Notice from '@/components/ibmt/Notice';
 import { Button } from '@/components/ui/button';
+import { APPROVAL_ACTION, APPROVAL_STATUS, resultLines } from '@/lib/serverText';
 
 /** Pending money actions and the second person who decides them. */
 export default function ApprovalPanel({ onChanged }) {
@@ -48,7 +49,7 @@ export default function ApprovalPanel({ onChanged }) {
                   <li key={request.id} className="py-3 first:pt-0 last:pb-0">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-[13px] font-medium capitalize">{request.action}</p>
+                        <p className="text-[13px] font-medium">{APPROVAL_ACTION[request.action] ? tt(APPROVAL_ACTION[request.action]) : request.action}</p>
                         <p className="ibmt-hint">
                           {request.payload?.payment_reference || request.payload?.payment_id || '—'} ·{' '}
                           <span className="ibmt-num">{Number(request.payload?.amount || 0).toLocaleString('en-US')}</span>
@@ -58,7 +59,7 @@ export default function ApprovalPanel({ onChanged }) {
                         </p>
                         {request.reason && <p className="mt-1 text-[12px] text-muted-foreground">{request.reason}</p>}
                       </div>
-                      <span className="rounded-sm border border-border bg-muted/50 px-2 py-1 text-[11px] font-medium">{request.status}</span>
+                      <span className="rounded-sm border border-border bg-muted/50 px-2 py-1 text-[11px] font-medium">{APPROVAL_STATUS[request.status] ? tt(APPROVAL_STATUS[request.status]) : request.status}</span>
                     </div>
 
                     {request.status === 'pending' && (
@@ -74,7 +75,7 @@ export default function ApprovalPanel({ onChanged }) {
 
                     {request.status === 'executed' && request.result && (
                       <p className="ibmt-num mt-1 text-[11px] text-success">
-                        {tt({ en: 'Executed', sw: 'Imetekelezwa' })}: {JSON.stringify(request.result)}
+                        {tt({ en: 'Executed', sw: 'Imetekelezwa' })}: {resultLines(request.result, tt).join(' · ')}
                       </p>
                     )}
                     {request.executed_at && (
