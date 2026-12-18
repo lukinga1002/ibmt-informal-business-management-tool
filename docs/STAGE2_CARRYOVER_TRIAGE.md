@@ -1,0 +1,43 @@
+# Stage 2 carried-over findings: triage (2026-12-18, at `a81ae85`)
+
+Each item was re-checked in the code before it was sorted. "Blocks" means it should be fixed before the
+simulation is merged or published. "Known limit" means it is written into the release notes and fixed later.
+
+## Blocks the release
+
+| # | Finding | Evidence | Proposed fix |
+|---|---|---|---|
+| B1 | Certificate numbers come from a count of approved registrations. Two approvals at once get the same number, and a reopened registration lowers the count, so a number already printed can be issued again to another property. `verifyCertificate` then shows the wrong property. | `base44/shared/verification.ts:78-79`, `registration.ts:51` | Reserve the number with the existing `reserveSerials` (as payments and leases do) and refuse a clash; test both cases. |
+| B2 | The public tenant join link (`/rent/tenant/join/:code`) saves a 20-digit NIDA number without sign-in, consent or a privacy notice, and no switch turns it off. The landlord's "Pangisha" form also records a tenant's NIDA (third-party data). PDPA s.5(c) minimisation, s.22-23 notice. | `tenantSelfRegister/entry.ts:51-57`, `TenantJoin.jsx:132-139`, `tenantIntake/entry.ts:54` | Founder decision (privacy trade-off). Recommended: switch both off for Stage 2 behind the tenant module flag, which is already off. |
+| B3 | A landlord can write a Mandate record directly (database rule allows `landlord_id = me`), so they can mark an agent "active" without the licence check. An active mandate adds agent commission to the payment split. | `Mandate.jsonc:156-158`, `paymentFacts.ts:25-30`, `agentMandate/entry.ts:125` | Database rule: create/update by admin only; the function writes with the service role after its checks; test that a direct write is refused. |
+| B4 | QR images are drawn by `api.qrserver.com`, so every lease and certificate verification link is sent to a third party abroad (PDPA s.31). | `LeaseQr.jsx:13`, `certificate/Own.jsx:68`, `receiptPdf.js:4` | Draw the QR in the browser with a local library; no outside request. |
+
+## Small, fix now
+
+| # | Finding | Proposed fix |
+|---|---|---|
+| S1 | A payment interrupted after it turns "succeeded" but before the ledger is written is completed by the next callback or status check, but nothing flags it in the meantime. | The alerts view lists succeeded payments with no ledger entries. |
+| S2 | Officials' views of the registration queue (landlords' personal data) are not written to the AccessLog. | Log each queue read: who, which ward, when, how many records. |
+
+## Closed by earlier work
+
+| Finding | Closed by |
+|---|---|
+| Commission charged on two unpaid payments for one tenancy | `8db4b9b`: only one open payment per tenancy. |
+| English-only landlord registration messages | Every error code it returns has a Swahili translation (checked against `src/i18n/sw.json`). |
+
+## Known limits for this release (documented, fixed later)
+
+| Finding | Why it can wait |
+|---|---|
+| Direct owner writes on Permit, Listing, SecurityDeposit | No payment or split reads them; permits are switched off. Fix when those modules return. |
+| Ward is free text | A misspelt ward reaches no officer (fails closed), it is never shown to the wrong one. Replace with a ward list. |
+| Plain 500 when a host read limit is hit | Wording only; no data is changed. |
+| Roles granted by one admin (no second approver) | Test app only; needed before real data. Every grant is in the audit log. |
+| District council Swahili wording | Goes to the native Swahili review. |
+
+## Founder or lawyer decisions (not code)
+
+- Public repository: it holds no secrets, but shows the app id and function code. Make it private before real data.
+- Hosting location, retention periods and consent wording (PDPA s.28, s.31-32).
+- The three lease questions: Stage 1 payment wording, bilingual lease, approval without ownership documents.
