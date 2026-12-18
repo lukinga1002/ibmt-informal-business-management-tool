@@ -856,7 +856,10 @@
     "endedByWithdrawal": "Iliisha idhini ilipoondolewa. Pendekeza akaunti tena ili itumike.",
     "doneNominated": "Imependekezwa. Sasa omba namba yako na uidhinishe kwenye orodha hapa chini. Kila mmiliki mwingine lazima aidhinishe pia.",
     "doneApproved": "Uidhinishaji wako umehifadhiwa.",
-    "doneReleased": "Malipo yaliyoshikiliwa yaliyotolewa: {count}"
+    "doneReleased": "Malipo yaliyoshikiliwa yaliyotolewa: {count}",
+    "doneReviewed": "Ukaguzi wa jina umehifadhiwa. Akaunti sasa inaweza kutumika.",
+    "walletLimitNote": "Akaunti ya pesa kwa simu inapokea sehemu hadi TZS {limit}. Sehemu kubwa zaidi inazuiliwa hadi akaunti ya benki iidhinishwe.",
+    "walletNoLimitNote": "Sehemu zinazotumwa kwa akaunti ya pesa kwa simu zinazuiliwa hadi akaunti ya benki iidhinishwe: hakuna kikomo cha pesa kwa simu kilichowekwa."
   },
   "leaseNew": {
     "loading": "Inapakia uniti…",
@@ -903,7 +906,10 @@
     "termsTitle": "Masharti yatakayowekwa",
     "termsBody": "Yanatoka kwenye kiolezo cha kawaida cha mkataba. Hati ya mkataba yenyewe imeandikwa kwa Kiswahili na Kiingereza.",
     "termsHint": "Bonyeza “Onyesha masharti” kusoma maneno ya mkataba kabla ya kuhifadhi.",
-    "documentText": "Maandishi ya hati ya mkataba"
+    "documentText": "Maandishi ya hati ya mkataba",
+    "signNextTitle": "Hatua inayofuata: sahihi yako",
+    "signNextBody": "Fungua mkataba na uusaini kwa namba yako. Mpangaji naye anaweza kusaini, na mkataba unaanza baada ya sahihi zote mbili.",
+    "openAndSign": "Fungua mkataba na usaini"
   },
   "leases": {
     "kicker": "Mikataba ya kodi",
@@ -1126,7 +1132,8 @@
     "saving": "Inahifadhi…",
     "save": "Hifadhi uamuzi",
     "reasonShort": "Sababu ni fupi mno.",
-    "decide": "Amua"
+    "decide": "Amua",
+    "reasonLabel": "Sababu ya uamuzi wako"
   },
   "auth": {
     "invalidLogin": "Barua pepe na nenosiri hilo havilingani na akaunti yoyote.",

@@ -49,6 +49,7 @@ export const ALERT_LABEL = {
   amount_mismatch: { en: 'Amount mismatch', sw: 'Kiasi hakitalingani' },
   state_violation: { en: 'Illegal state move', sw: 'Mabadiliko ya hali haramu' },
   rate_limited: { en: 'Rate limited', sw: 'Maombi mengi mno' },
+  payout_held: { en: 'Landlord share held', sw: 'Sehemu ya mwenye nyumba imezuiliwa' },
 };
 
 /*

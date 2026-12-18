@@ -856,7 +856,10 @@
     "endedByWithdrawal": "Ended when consent was withdrawn. Nominate the account again to use it.",
     "doneNominated": "Nominated. Now request your code and approve it in the list below. Every other owner must approve too.",
     "doneApproved": "Your approval is saved.",
-    "doneReleased": "Held payouts released: {count}"
+    "doneReleased": "Held payouts released: {count}",
+    "doneReviewed": "The name review is saved. The account can now be used.",
+    "walletLimitNote": "A mobile-money account receives shares up to TZS {limit}. A larger share is held until a bank account is approved.",
+    "walletNoLimitNote": "Shares to a mobile-money account are held until a bank account is approved: no mobile-money limit is set."
   },
   "leaseNew": {
     "loading": "Loading units…",
@@ -903,7 +906,10 @@
     "termsTitle": "Terms that will be included",
     "termsBody": "Taken from the standard lease template. The lease document itself is written in Swahili and English.",
     "termsHint": "Select “Show terms” to read the lease wording before saving.",
-    "documentText": "Lease document text"
+    "documentText": "Lease document text",
+    "signNextTitle": "Next: your signature",
+    "signNextBody": "Open the lease and sign it with your code. The tenant can sign too, and the lease starts after both signatures.",
+    "openAndSign": "Open the lease and sign"
   },
   "leases": {
     "kicker": "Rent leases",
@@ -1126,7 +1132,8 @@
     "saving": "Saving…",
     "save": "Save decision",
     "reasonShort": "The reason is too short.",
-    "decide": "Decide"
+    "decide": "Decide",
+    "reasonLabel": "Reason for your decision"
   },
   "auth": {
     "invalidLogin": "That email and password do not match an account.",

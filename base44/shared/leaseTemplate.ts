@@ -4,7 +4,9 @@
  * lease and every receipt read their wording from here.
  */
 
-export const LEASE_TEMPLATE_VERSION = 'lease-2026.1-draft';
+// 2026.2: the Swahili clauses say "upangaji", not the English "tenancy".
+// Leases already created keep the wording and version they were made with.
+export const LEASE_TEMPLATE_VERSION = 'lease-2026.2-draft';
 
 export const LEASE_TEMPLATE_LABEL = {
   en: 'DRAFT — pending legal review',
@@ -86,7 +88,7 @@ export function buildLeaseTerms(input) {
     },
     {
       en: `Term. The tenancy runs from ${startDate} to ${endDate}.`,
-      sw: `Muda. Tenancy inaanza ${startDate} hadi ${endDate}.`,
+      sw: `Muda. Upangaji ni kuanzia ${startDate} hadi ${endDate}.`,
     },
     {
       en: `Deposit. A deposit of ${moneyLabel(depositAmount)} (${depositMonths} × rent) is held by the landlord, not by IBMT.`,
@@ -106,7 +108,7 @@ export function buildLeaseTerms(input) {
     },
     {
       en: `Notice. Either party ends this tenancy by giving ${noticeDays} days written notice through IBMT.`,
-      sw: `Notisi. Upande wowote unaweza kumaliza tenancy kwa kutoa notisi ya siku ${noticeDays} kwa maandishi kupitia IBMT.`,
+      sw: `Notisi. Upande wowote unaweza kumaliza upangaji huu kwa kutoa notisi ya siku ${noticeDays} kwa maandishi kupitia IBMT.`,
     },
     {
       en: `House rules.${houseRules ? ` ${houseRules}` : ' Quiet hours apply from 22:00 to 06:00. Waste is placed at the collection point, not in shared corridors.'}`,

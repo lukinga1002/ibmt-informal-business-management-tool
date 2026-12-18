@@ -25,7 +25,8 @@
       "description": "settled, held_limit (wallet limit) or held_account (no eligible payout account, or consent withdrawn after the payment started)"
     },
     "held_reason": {
-      "type": "string"
+      "type": "string",
+      "description": "no_eligible_payout_account, payment_consent_withdrawn or mobile_wallet_limit"
     },
     "released_to": {
       "type": "string",

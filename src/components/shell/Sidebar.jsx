@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
  */
 export default function Sidebar({ mobileOpen, onClose }) {
   const { t } = useT();
-  const { role, isMock } = useIBMT();
+  const { role, isMock, sessionState } = useIBMT();
   const location = useLocation();
   const navRole = resolveNavRole(role);
   const sections = navForRole(role);
@@ -40,7 +40,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
       <div className="mx-4 mb-4 rounded-md border border-sidebar-border bg-sidebar-accent px-3 py-2">
         <p className="flex items-center gap-2 text-[12px] font-semibold text-sidebar-foreground">
           <RoleIcon className="h-3.5 w-3.5 text-sidebar-primary" aria-hidden="true" />
-          {t(`roles.${role}`)}
+          {sessionState === 'loading' ? t('common.loading') : t(`roles.${role}`)}
         </p>
         <p className="mt-1 text-[10px] uppercase tracking-[0.12em] text-sidebar-foreground/60">{t(MODULE_LABEL[role] || 'brand.name')}</p>
         {isMock && <p className="mt-2 text-[10px] leading-snug text-sidebar-primary">{t('roles.demoOnly')}</p>}

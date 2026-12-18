@@ -16,7 +16,8 @@
         "status_mismatch",
         "amount_mismatch",
         "state_violation",
-        "rate_limited"
+        "rate_limited",
+        "payout_held"
       ],
       "enumColors": [
         "red",

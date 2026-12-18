@@ -133,6 +133,10 @@ export default async function (req) {
         consent_renewing: current.consent_renewing,
         consent_disclosure: PAYMENT_CONSENT,
         withdrawal_disclosure: WITHDRAWAL_DISCLOSURE,
+        // Only an owner approves; the screen shows the code step to owners only.
+        i_am_owner: Boolean(owner),
+        // So the form can say up front that a larger mobile-money share is held.
+        mobile_wallet_limit: (await getPolicyRules(app))?.mobile_wallet_limit ?? null,
         records: records.map((r) => ({
           id: r.id,
           account_type: r.account_type,

@@ -74,6 +74,10 @@ export default function Stage2PayoutPanel() {
       if (action === "nominate") setDone(t("payout.doneNominated"));
       if (action === "approve") setDone(t("payout.doneApproved"));
       if (action === "releaseHeld") setDone(t("payout.doneReleased", { count: result.released }));
+      if (action === "reviewName") {
+        setReviewNote("");
+        setDone(t("payout.doneReviewed"));
+      }
     } catch (err) {
       setError({ err });
     } finally {
@@ -182,6 +186,13 @@ export default function Stage2PayoutPanel() {
               onChange={(e) => setForm({ ...form, [key]: e.target.value })}
             />
           ))}
+          {form.account_type === "mobile_money" && (
+            <p role="note" className="text-[13px] text-muted-foreground">
+              {data.mobile_wallet_limit > 0
+                ? t("payout.walletLimitNote", { limit: data.mobile_wallet_limit.toLocaleString("en-US") })
+                : t("payout.walletNoLimitNote")}
+            </p>
+          )}
           <div className="border p-3 space-y-2 text-[13px]">
             <p className="font-semibold">{t("payout.consentTitle")}</p>
             <ul className="list-disc pl-5 space-y-1">
@@ -201,7 +212,7 @@ export default function Stage2PayoutPanel() {
           </label>
           <div className="flex flex-wrap gap-3">
             <Button className="h-auto min-h-10 max-w-full whitespace-normal text-left"
-              disabled={busy || !data.roster_id}
+              disabled={busy || !data.roster_id || !form.consent}
               onClick={() => run("nominate", { ...form, ...agreement })}
             >
               {t("payout.nominate")}
@@ -263,7 +274,8 @@ export default function Stage2PayoutPanel() {
               <p>
                 {t("payout.approvals", { done: r.approvals.length, total: data.owners.length })}
               </p>
-              {r.cooling_off_ends_at && (
+              {/* Only while there is a wait: a first account has none, and its end time is just the approval time. */}
+              {r.cooling_off_ends_at && Date.parse(r.cooling_off_ends_at) > Date.now() && (
                 <p>{t("payout.coolingOffEnds", { when: formatDateTime(r.cooling_off_ends_at, lang) })}</p>
               )}
               {!r.effective && r.name_check === "mismatch" && r.approvals.length >= data.owners.length && (
@@ -290,7 +302,7 @@ export default function Stage2PayoutPanel() {
                 <p>{t("payout.endedByWithdrawal")}</p>
               ) : r.i_approved ? (
                 <p>{t("payout.youApproved")}</p>
-              ) : (
+              ) : !data.i_am_owner ? null : (
               <Button className="h-auto min-h-10 max-w-full whitespace-normal text-left"
                 disabled={busy}
                 onClick={() => run("requestOtp", { id: r.id })}

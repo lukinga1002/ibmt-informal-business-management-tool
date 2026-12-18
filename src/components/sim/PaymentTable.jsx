@@ -76,11 +76,13 @@ export default function PaymentTable({ payments = [], onChanged, onCorrect }) {
               </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-2">
+                {/* The partner reports once: a finished payment has nothing left to report. */}
+                {!['succeeded', 'failed', 'reversed'].includes(payment.state) && (<>
                 <Button
                   type="button"
                   size="sm"
                   className="ibmt-tap bg-navy text-primary-foreground hover:bg-navy-deep"
-                  disabled={Boolean(busy) || payment.state === 'succeeded' || payment.state === 'reversed'}
+                  disabled={Boolean(busy)}
                   onClick={() => act(payment, { action: 'partnerNotify', outcome: 'succeeded' })}
                 >
                   {busy === `${payment.id}:partnerNotify:succeeded`
@@ -92,11 +94,12 @@ export default function PaymentTable({ payments = [], onChanged, onCorrect }) {
                   size="sm"
                   variant="outline"
                   className="ibmt-tap"
-                  disabled={Boolean(busy) || payment.state === 'succeeded' || payment.state === 'reversed'}
+                  disabled={Boolean(busy)}
                   onClick={() => act(payment, { action: 'partnerNotify', outcome: 'failed' })}
                 >
                   {tt({ en: 'Partner reports failure', sw: 'Mshirika atuma kushindwa' })}
                 </Button>
+                </>)}
                 <Button type="button" size="sm" variant="ghost" className="ibmt-tap" disabled={Boolean(busy)} onClick={() => act(payment, { action: 'status' })}>
                   {tt({ en: 'Status check', sw: 'Kagua hali' })}
                 </Button>

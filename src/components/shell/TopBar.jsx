@@ -91,12 +91,12 @@ export default function TopBar({ onOpenNav }) {
 
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-semibold text-navy">
-            {sessionState === 'ready' ? tt(session?.display_name) : t(`roles.${role}`)}
+            {sessionState === 'ready' ? tt(session?.display_name) : sessionState === 'loading' ? t('common.loading') : t(`roles.${role}`)}
           </p>
           <p className="truncate text-[11px] text-muted-foreground">
             {session?.jurisdiction?.wards?.length
               ? `${t('term.jurisdiction')}: ${session.jurisdiction.wards.join(' · ')}`
-              : t(`roles.${role}`)}
+              : sessionState === 'loading' ? '' : t(`roles.${role}`)}
           </p>
         </div>
 

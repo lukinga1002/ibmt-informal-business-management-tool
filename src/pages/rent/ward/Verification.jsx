@@ -182,7 +182,11 @@ export default function WardVerification() {
                             </button>
                           ))}
                         </div>
+                        <label htmlFor={`reason-${record.id}`} className="block text-[13px] font-medium text-navy">
+                          {t('wardVerify.reasonLabel')}
+                        </label>
                         <Textarea
+                          id={`reason-${record.id}`}
                           value={reason}
                           onChange={(event) => setReason(event.target.value)}
                           placeholder={t('wardVerify.reasonPlaceholder')}

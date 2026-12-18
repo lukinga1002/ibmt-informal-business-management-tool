@@ -25,6 +25,8 @@ const FIXED = {
   'Simulation: council three-way reconciliation difference': 'Majaribio: tofauti katika ulinganisho wa pande tatu wa halmashauri',
   'Simulation: landlord share held because the property has no eligible payout account or consent was withdrawn after the payment started':
     'Majaribio: sehemu ya mwenye nyumba imezuiliwa kwa sababu nyumba haina akaunti halali ya malipo, au ridhaa iliondolewa baada ya malipo kuanza',
+  'Simulation: landlord share held because it is above the mobile-money limit; it is released when a bank account is approved':
+    'Majaribio: sehemu ya mwenye nyumba imezuiliwa kwa sababu inazidi kikomo cha pesa kwa simu; itatolewa akaunti ya benki ikiidhinishwa',
   // Ledger notes
   'Payment reversed after the landlord share was paid out; not recovered': 'Malipo yalirudishwa baada ya sehemu ya mwenye nyumba kulipwa; haijarejeshwa',
   // Worked examples

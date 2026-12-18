@@ -38,6 +38,8 @@ export async function recordSettlement(app, payment) {
       partner_rebate_rate: payment.rates_snapshot?.partner_rebate_rate ?? policy.partner_rebate_rate,
     },
   );
+  const landlordAmount = payment.landlord_remainder + (payment.deposit_amount || 0);
+  const landlordState = walletState(payout.account, landlordAmount, policy.mobile_wallet_limit);
   const settlement = await db.SimSettlement.create({
     payment_id: payment.id,
     fee_status: payment.fee_status,
@@ -45,16 +47,14 @@ export async function recordSettlement(app, payment) {
     property_id: unit.property_id,
     council_amount: payment.council_fee,
     partner_amount: payment.partner_charge,
-    landlord_amount: payment.landlord_remainder + (payment.deposit_amount || 0),
-    landlord_state: walletState(
-      payout.account,
-      payment.landlord_remainder + (payment.deposit_amount || 0),
-      policy.mobile_wallet_limit,
-    ),
+    landlord_amount: landlordAmount,
+    landlord_state: landlordState,
     settled_at: payment.succeeded_at,
     held_reason: heldForAccount
       ? (payout.consent_state === "withdrawn" ? "payment_consent_withdrawn" : "no_eligible_payout_account")
-      : null,
+      : landlordState === "held_limit"
+        ? "mobile_wallet_limit"
+        : null,
     fee_revision_id: terms.id,
     income: {
       ...income,
@@ -70,6 +70,17 @@ export async function recordSettlement(app, payment) {
       detail:
         "Simulation: landlord share held because the property has no eligible payout account or consent was withdrawn after the payment started",
       observed: { settlement_id: settlement.id, consent: payout.consent_state },
+    });
+  // A share above the mobile-money limit waits for a bank account. It is
+  // recorded with its reason and raised for review, so it is not held silently
+  // (found 2026-12-18).
+  if (!heldForAccount && landlordState === "held_limit")
+    await db.PaymentAlert.create({
+      payment_id: payment.id,
+      kind: "payout_held",
+      state: "open",
+      detail: "Simulation: landlord share held because it is above the mobile-money limit; it is released when a bank account is approved",
+      observed: { settlement_id: settlement.id, amount: landlordAmount, limit: policy.mobile_wallet_limit ?? null },
     });
   return settlement;
 }

@@ -15,18 +15,22 @@ import { useT } from '@/i18n/I18nContext';
  */
 export default function WorkspaceGuard({ allow = [], adminOnly = false, children }) {
   const { user, isLoadingAuth } = useAuth();
-  const { role } = useIBMT();
+  const { role, sessionState } = useIBMT();
   const { t } = useT();
 
-  if (isLoadingAuth) {
-    return (
-      <div className="py-16 text-center">
-        <div className="mx-auto h-7 w-7 animate-spin rounded-full border-4 border-border border-t-navy" />
-      </div>
-    );
-  }
+  const spinner = (
+    <div className="py-16 text-center" role="status" aria-label={t('common.loading')}>
+      <div className="mx-auto h-7 w-7 animate-spin rounded-full border-4 border-border border-t-navy" />
+    </div>
+  );
+
+  if (isLoadingAuth) return spinner;
 
   if (!user) return <Navigate to="/login" replace />;
+
+  // The trusted role arrives with the session. Until it does, wait instead of
+  // flashing "not permitted" at someone who is (found 2026-12-18).
+  if (user.role !== 'admin' && sessionState === 'loading') return spinner;
 
   const isAdmin = user.role === 'admin';
   const permitted = isAdmin ? true : !adminOnly && allow.includes(role);

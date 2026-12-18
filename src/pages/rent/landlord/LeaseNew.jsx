@@ -90,9 +90,12 @@ export default function LeaseNew() {
           <span className="ibmt-num mt-1 block font-heading text-lg font-semibold text-navy">{saved.claim_code}</span>
           {t('leaseNew.eachSigns')}
         </Notice>
+        <Notice tone="policy" title={t('leaseNew.signNextTitle')}>
+          {t('leaseNew.signNextBody')}
+        </Notice>
         <div className="flex flex-wrap gap-2">
           <Button asChild className="ibmt-tap bg-navy font-semibold text-primary-foreground hover:bg-navy-deep">
-            <Link to={`/rent/lease/${saved.lease_id}`}>{t('leaseNew.openLease')}</Link>
+            <Link to={`/rent/lease/${saved.lease_id}`}>{t('leaseNew.openAndSign')}</Link>
           </Button>
           <Button asChild variant="outline" className="ibmt-tap">
             <Link to="/rent/landlord/leases">{t('leaseNew.allLeases')}</Link>
