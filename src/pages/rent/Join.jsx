@@ -12,13 +12,14 @@ import JoinRent from '@/components/rent/join/JoinRent';
 import ShareLinks from '@/components/rent/join/ShareLinks';
 import { base44 } from '@/api/base44Client';
 import { useCouncilChoices } from '@/hooks/useCouncilChoices';
+import { useCouncilSharingChoice } from '@/hooks/useCouncilSharingChoice';
 import { callFn, errorText, newKey } from '@/lib/r4';
 import { useT } from '@/i18n/I18nContext';
 import { DISCLAIMER } from '@/config/r3';
 
 const STEPS = ['join.steps.you', 'join.steps.units', 'join.steps.rent'];
 /** Version of the registration consent wording shown below; recorded with the language. */
-const CONSENT_TEXT_VERSION = 'join-consent-1';
+const CONSENT_TEXT_VERSION = 'join-consent-2';
 const placeOf = (council) => ({ council_id: council.council_id, region: council.region, district: council.district, ward: council.wards[0] });
 
 const EMPTY_UNIT = { name: '', rent_amount: '', occupied: false };
@@ -50,9 +51,11 @@ export default function RentJoin() {
   const [units, setUnits] = useState([{ ...EMPTY_UNIT }]);
   const [sameRent, setSameRent] = useState(true);
   const [allTenants, setAllTenants] = useState(false);
-  // Registration consent is recorded on each unit's verification case. The
-  // council-sharing choice is optional and starts unticked.
+  // Registration consent goes into the one consent log the privacy page reads
+  // (and a copy onto each case). The optional council-sharing box starts at the
+  // person's current choice, so leaving it unticked withdraws an earlier yes.
   const [consent, setConsent] = useState({ core: false, council_sharing: false });
+  const sharingChoice = useCouncilSharingChoice(setConsent);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
@@ -275,11 +278,12 @@ export default function RentJoin() {
                 <input
                   type="checkbox"
                   checked={consent.council_sharing}
-                  onChange={(event) => setConsent({ ...consent, council_sharing: event.target.checked })}
+                  onChange={(event) => { sharingChoice.touch(); setConsent({ ...consent, council_sharing: event.target.checked }); }}
                   className="mt-1"
                 />
                 <span className="text-[13px] leading-relaxed">
                   <strong>{t('join.consent.optionalLabel')}</strong> {t('join.consent.sharing')}
+                  <span className="ibmt-hint mt-1 block">{t('join.consent.sharingCurrent')}</span>
                 </span>
               </label>
             </div>

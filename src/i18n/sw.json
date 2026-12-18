@@ -733,7 +733,8 @@
       "requiredLabel": "Inahitajika:",
       "core": "Nakubali IBMT ihifadhi taarifa zangu na za nyumba hii kwa ajili ya usajili na uhakiki wa umiliki.",
       "optionalLabel": "Hiari:",
-      "sharing": "Nakubali halmashauri yangu ione taarifa hizi kwa ufuatiliaji."
+      "sharing": "Nakubali halmashauri yangu ione taarifa hizi kwa ufuatiliaji.",
+      "sharingCurrent": "Kisanduku hiki kinaonyesha chaguo lako la sasa. Ukiondoa alama, ridhaa yako ya kushiriki na halmashauri inaondolewa. Unaweza kuibadilisha baadaye kwenye ukurasa wako wa faragha."
     },
     "done": {
       "kicker": "Usajili umekamilika",

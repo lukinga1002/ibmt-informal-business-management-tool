@@ -3,6 +3,7 @@ import { asRows, cleanText, earliestFirst, fail, json, reserveSerials, settleUni
 import { ClaimBusyError, withRecordClaim } from '../../shared/recordClaim.ts';
 import { DISCLAIMER, reference, councilProblem } from '../../shared/registration.ts';
 import { trustedMe } from '../../shared/trustedRole.ts';
+import { recordRegistrationConsent } from '../../shared/consentLog.ts';
 
 const CONSENT_VERSION = '2026.1-stage1';
 
@@ -138,6 +139,12 @@ export default async function (req) {
       const refused = conflict(property);
       if (refused) return refused;
     }
+
+    // Consent first: the person's choices go into the one consent log the
+    // privacy page and the council screens read, before any of their data is
+    // stored. The case below keeps a copy of what this form showed.
+    stage = 'consent';
+    await recordRegistrationConsent(svc.Consent, user.id, consent, CONSENT_VERSION);
 
     // --- Writes, in order. Each completed step is found again on retry.
     progress = { property_ref: propertyRef, expected_units: rows.length, created_units: 0 };

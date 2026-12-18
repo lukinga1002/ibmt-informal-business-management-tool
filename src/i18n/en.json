@@ -733,7 +733,8 @@
       "requiredLabel": "Required:",
       "core": "I agree that IBMT stores my details and this property's details to register it and verify ownership.",
       "optionalLabel": "Optional:",
-      "sharing": "I agree that my council may see these details for follow-up."
+      "sharing": "I agree that my council may see these details for follow-up.",
+      "sharingCurrent": "This box shows your current choice. If you untick it, your consent to council sharing is withdrawn. You can change it later on your privacy page."
     },
     "done": {
       "kicker": "Registration complete",

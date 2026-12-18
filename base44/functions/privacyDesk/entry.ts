@@ -2,7 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { cleanText, fail, json } from '../../shared/moneyOps.ts';
 import { RETENTION_DEFAULTS, maskEmail, maskIdNumber, maskPhone } from '../../shared/r7.ts';
 import { trustedMe } from '../../shared/trustedRole.ts';
-import { latestByPurpose } from '../../shared/consentLog.ts';
+import { PRIVACY_CONSENT_VERSION, currentChoices, latestByPurpose } from '../../shared/consentLog.ts';
 
 /**
  * Privacy desk: what a person can do about their own records, and the retention
@@ -63,6 +63,11 @@ export default async function (req) {
       return page.items || page || [];
     };
 
+    // The signed-in person's current choices, to start a registration form at them.
+    if (action === 'myConsents') {
+      return json({ choices: await currentChoices(consentLog, user.id) });
+    }
+
     if (action === 'summary') {
       const latest = latestByPurpose(await myConsents());
       const consents = PURPOSES.map((purpose) => {
@@ -109,7 +114,7 @@ export default async function (req) {
       }
 
       const now = new Date().toISOString();
-      const version = 'consent-2026.1';
+      const version = PRIVACY_CONSENT_VERSION;
       const saved = await consentLog.create({
         subject_id: user.id,
         purpose,

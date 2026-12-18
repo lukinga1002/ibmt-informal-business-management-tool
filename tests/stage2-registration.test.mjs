@@ -35,7 +35,7 @@ function matches(row, query) {
 /** An in-memory Base44 stand-in that rejects the cursor-page form the local store lacks. */
 function world({ user: given, units = [], failures = {}, jitter = false } = {}) {
   const user = given ? { ...given, data: { ...given.data } } : null;
-  const records = { Council: [SIM_COUNCIL, PILOT], Property: [], RentalUnit: [...units], User: [user], RentPayment: [], Tenancy: [], PolicyVersion: [], VerificationCase: [] };
+  const records = { Council: [SIM_COUNCIL, PILOT], Property: [], RentalUnit: [...units], User: [user], RentPayment: [], Tenancy: [], PolicyVersion: [], VerificationCase: [], Consent: [] };
   const writes = [];
   let sequence = 0;
   // With jitter, every call yields for a random moment so simultaneous requests interleave.
@@ -345,4 +345,60 @@ test("simultaneous submits open one case per unit", async () => {
   await Promise.all(Array.from({ length: 4 }, () => call(register, body())));
   assert.equal(state.records.VerificationCase.length, 2);
   assert.equal(new Set(state.records.VerificationCase.map((c) => c.unit_id)).size, 2);
+});
+
+// Found on the test app, 2026-12-18: the landlord ticked "my council may see
+// these details" at registration, but the tick stayed on the case only. The
+// privacy page and the council screens read the consent log, which still said
+// "withdrawn 12/11/2026", so the tick did nothing and could not be withdrawn.
+const privacy = (await import("../base44/functions/privacyDesk/entry.ts")).default;
+const { latestByPurpose, latestBySubject } = await import("../base44/shared/consentLog.ts");
+
+test("registration consent goes into the one consent log the privacy page and the council read", async () => {
+  const state = world({ user: landlord });
+  state.records.Consent.push({ id: "old", subject_id: "L1", purpose: "council_sharing", granted: false, withdrawn_at: "2026-11-12T09:00:00.000Z", version: "consent-2026.1", created_date: "2026-11-12T09:00:00.000Z" });
+  const res = await call(register, body({ consent: { core: true, council_sharing: true, language: "sw", text_version: "join-consent-2" } }));
+  assert.equal(res.status, 200);
+
+  const latest = latestByPurpose(state.records.Consent.filter((row) => row.subject_id === "L1"));
+  assert.equal(latest.council_sharing.granted, true, "the tick replaces the earlier withdrawal");
+  assert.equal(latest.council_sharing.language, "sw");
+  assert.equal(latest.council_sharing.version, "join-consent-2");
+  assert.equal(latest.core_service.granted, true);
+  assert.equal(state.records.Consent.find((row) => row.id === "old").granted, false, "the old row is kept, never edited");
+
+  // The council screen counts the newest council_sharing row per landlord.
+  const council = latestBySubject(state.records.Consent.filter((row) => row.purpose === "council_sharing"));
+  assert.equal(council.L1.granted, true);
+
+  // The registration form starts from this choice.
+  const mine = await call(privacy, { action: "myConsents" });
+  assert.equal(mine.status, 200);
+  assert.equal(mine.body.choices.council_sharing, true);
+  assert.deepEqual(Object.keys(mine.body), ["choices"], "nothing else is returned");
+
+  // A retry of the same registration adds no further consent rows.
+  const rows = state.records.Consent.length;
+  assert.equal((await call(register, body({ consent: { core: true, council_sharing: true, language: "sw", text_version: "join-consent-2" } }))).status, 200);
+  assert.equal(state.records.Consent.length, rows);
+});
+
+test("unticking the council box on a later registration withdraws the earlier yes", async () => {
+  const state = world({ user: landlord });
+  assert.equal((await call(register, body({ consent: { core: true, council_sharing: true, language: "en", text_version: "join-consent-2" } }))).status, 200);
+  const second = await call(register, body({ registration_key: "reg-0000bbbb-1111-2222-3333-444455556666", house_no: "SIM-002", consent: { core: true, council_sharing: false, language: "en", text_version: "join-consent-2" } }));
+  assert.equal(second.status, 200);
+  const latest = latestByPurpose(state.records.Consent.filter((row) => row.subject_id === "L1"));
+  assert.equal(latest.council_sharing.granted, false);
+  assert.ok(latest.council_sharing.withdrawn_at);
+  assert.equal(latest.core_service.granted, true, "core is untouched by the optional box");
+});
+
+test("an unticked box with no earlier yes writes no council row; a refused form writes no consent", async () => {
+  const state = world({ user: landlord });
+  assert.equal((await call(register, body({ consent: { core: true } }))).status, 200);
+  assert.equal(state.records.Consent.filter((row) => row.purpose === "council_sharing").length, 0);
+  const fresh = world({ user: landlord });
+  assert.equal((await call(register, body({ consent: { core: false, council_sharing: true } }))).status, 422);
+  assert.equal(fresh.records.Consent.length, 0);
 });

@@ -6,12 +6,13 @@ import Field, { TextInput, SelectControl } from '@/components/ibmt/Field';
 import Notice from '@/components/ibmt/Notice';
 import { DISCLAIMER, EVIDENCE_OPTIONS } from '@/config/r3';
 import { useCouncilChoices } from '@/hooks/useCouncilChoices';
+import { useCouncilSharingChoice } from '@/hooks/useCouncilSharingChoice';
 import OtpConfirm from './OtpConfirm';
 import { errorText } from '@/lib/r4';
 import { useT } from '@/i18n/I18nContext';
 
 /** Version of the registration consent wording below; recorded with the language. */
-const CONSENT_TEXT_VERSION = 'wizard-consent-1';
+const CONSENT_TEXT_VERSION = 'wizard-consent-2';
 
 const STEPS = ['wizard.steps.place', 'wizard.steps.documents', 'wizard.steps.consent', 'wizard.steps.send'];
 
@@ -44,6 +45,9 @@ export default function RegistrationWizard({ channel = 'self', landlordId = '', 
     helper_relation: '',
   });
   const [consent, setConsent] = useState({ core: false, council_sharing: false });
+  // Starts at the current choice; for a helper filing for someone else the
+  // server keeps the tick on the case only and never changes their consent log.
+  const sharingChoice = useCouncilSharingChoice(setConsent, { enabled: channel === 'self' });
 
   // Until a ward is chosen, the first ward of the first council this app holds.
   const { state: councilState, councils } = useCouncilChoices();
@@ -315,11 +319,12 @@ export default function RegistrationWizard({ channel = 'self', landlordId = '', 
             <input
               type="checkbox"
               checked={consent.council_sharing}
-              onChange={(event) => setConsent({ ...consent, council_sharing: event.target.checked })}
+              onChange={(event) => { sharingChoice.touch(); setConsent({ ...consent, council_sharing: event.target.checked }); }}
               className="mt-1"
             />
             <span className="text-[13px] leading-relaxed">
               <strong>{t('join.consent.optionalLabel')}</strong> {t('wizard.consentSharing', { council: council?.name || '' })}
+              {channel === 'self' && <span className="ibmt-hint mt-1 block">{t('join.consent.sharingCurrent')}</span>}
             </span>
           </label>
           <Notice tone="privacy">{tt(DISCLAIMER)}</Notice>

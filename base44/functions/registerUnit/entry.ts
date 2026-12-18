@@ -12,6 +12,7 @@ import {
   reference,
 } from '../../shared/registration.ts';
 import { trustedMe } from '../../shared/trustedRole.ts';
+import { recordRegistrationConsent } from '../../shared/consentLog.ts';
 
 /**
  * Landlord registration, self or through an authorised helper.
@@ -114,6 +115,12 @@ export default async function (req) {
     // directly, so this one validated create runs under the service role for
     // every channel. Ownership was checked above: self means the signed-in
     // landlord, and a helper files for an existing landlord account.
+    // Only the landlord can give or withdraw their own consent: a helper's
+    // ticks stay on the case and never change the landlord's consent log.
+    if (landlordId === user.id) {
+      await recordRegistrationConsent(base44.asServiceRole.entities.Consent, user.id, consent, '2026.1-stage1');
+    }
+
     const unit = await base44.asServiceRole.entities.RentalUnit.create({
       unit_ref: reference('UNIT'),
       landlord_id: landlordId,
