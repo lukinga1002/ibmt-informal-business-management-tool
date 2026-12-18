@@ -167,3 +167,13 @@ reason and raises no alert; language switch shown twice at about 650 px.
 | Partner reports success on 000013 | `c0109a8` | 200; "Imefanikiwa"; council 15,000 + partner 10,000 + landlord 475,000; six new ledger lines (56 → 62), debits = credits = 8,955,000; landlord share held at the wallet limit; no new alert. Checked at 375 px, no overflow. |
 
 Still open from this step: the partner buttons stay on a payment that has already succeeded (pressing them is refused and raises an alert).
+
+### Eleven small fixes, live check as admin (2026-12-18, build `adb985c`, SW, 375 px)
+
+| Check | Result |
+|---|---|
+| Partner buttons on finished payments 000011, 000012, 000013 | Gone; only "Kagua hali" remains. |
+| SIM-009 payout panel | No waiting-period line; no code button for the admin; mobile-money note "…hadi TZS 100,000. Sehemu kubwa zaidi inazuiliwa…"; "Pendekeza akaunti" off while consent is unticked. No overflow. |
+| Role loading | Header shows "Inapakia" until the session arrives, then the name and role; no "Mgeni wa umma", no "Hakuna ruhusa" seen while loading (admin). |
+
+Still to check with the other accounts: the loading guard for a non-admin (official, landlord), the lease "sign next" notice and new Swahili clauses (landlord), the tenant home without the raw flag name (tenant), the decision reason label (official). The held-share reason and alert apply to settlements from this build on; 000011 and 000013 were held before it.
