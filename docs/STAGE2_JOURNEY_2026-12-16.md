@@ -123,3 +123,35 @@ and pressed every submit, grant and decision button.
 Open: the case was approved with no ownership document (the `/rent/join` form asks for none);
 the stored consent language and wording version were not read back on screen; three older
 synthetic cases (12 Nov) remain in the queue.
+
+## Swahili journey at phone width (2026-12-18, builds 15955bc and 0a7e3b6)
+
+Test app only, synthetic accounts, screen language SW, viewport 375 px unless noted. The founder
+signed in to each account, ticked every consent and pressed every submit, sign, approve and
+decision button.
+
+| Step | Account | Result |
+|---|---|---|
+| Language switch on `/rent/join` | landlord | Missing on `/rent/join` and `/rent/tenant/join/:code` at any width. Fixed in `15955bc` (public top bar); SW switch then turned the whole form Swahili. |
+| Register SIM-009 | landlord | `landlordRegister` 200: unit IBMT-UNIT-2026-94777028 (SIM Unit 9A, TZS 500,000), case IBMT-REG-2026-71091610. No overflow. |
+| Consent check | landlord | Both boxes ticked, but `/privacy` still showed council sharing "withdrawn 12/11/2026": the ticks were stored on the case only. Fixed in `0a7e3b6` (one consent log). After the fix the council box opens unticked, matching the withdrawal. SIM-009's tick was not backfilled. |
+| Approve | official2 | `decideRegistration` 200: IBMT-CERT-2026-01004; queue 4 → 3 after a few seconds. |
+| Public certificate | official2 | `/cert/IBMT-CERT-2026-01004` "CHETI HALALI", no address, meter or rent. |
+| Lease | landlord | IBMT-LSE-2026-000003 created (one lease, two createLease calls); landlord signed 15:39 on a second try from the lease page. |
+| Owner list | admin | SIM-009 roster: landlord only, synthetic phone. |
+| Payout account | landlord | Mobile money ****0001 nominated with consent `stage2-payments-2`, approved 1 of 1; name mismatch by design (not in the synthetic directory). |
+| Name review | admin | Accepted with a reason; account "in use". |
+| Tenant signs | tenant | Signed 15:50; lease "Imesainiwa". No payout refusal. |
+| Payment | admin | Started twice by accident: IBMT-SIM-2026-000011 and -000012, both TZS 500,000 on the same tenancy (no confirmation after start; each press used a new idempotency key). |
+| Partner success on 000011 | admin | Succeeded; council 15,000 + partner 10,000 + landlord 475,000. Six ledger lines; debits = credits = 7,955,000. Landlord share held at the mobile-wallet limit (`held_limit`), releasable to a bank account. 000012 left initiated as evidence. |
+
+Findings from this run, not yet fixed: duplicate payment start (above); lease template says money
+moves directly between the parties (Stage 1 wording) on a Stage 2 council; lease parties shown by
+email prefix; "tenancy" untranslated in two Swahili clauses; lease preview and saved lease are
+bilingual on the SW screen (policy question); save-lease screen does not prompt the landlord to
+sign; ward and landlord pages flash "not permitted" while the role loads; decision reason box has
+no label; nominate button enabled before consent is ticked; a zero-hour waiting period is shown
+as an end time; the code-request button shows to a non-owner admin; no confirmation after the
+name review; raw `TENANT_MODULE` code on the tenant home; the payout form does not warn that a
+mobile-money share above the wallet limit will be held, and a `held_limit` settlement records no
+reason and raises no alert; language switch shown twice at about 650 px.
