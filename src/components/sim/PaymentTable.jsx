@@ -66,6 +66,7 @@ export default function PaymentTable({ payments = [], onChanged, onCorrect }) {
 
               <div className="mt-3 space-y-2 text-[13px]">
                 <p>{t('councilMoney.simulation')}</p>
+                {payment.failure_reason==='duplicate_start'&&<p role="status">{t('payments.duplicateStart')}</p>}
                 {payment.payout_state==='held_limit'&&<p role="status">{t('payments.heldLimit')}</p>}
                 {payment.payout_state==='held_account'&&<p role="status">{t('payments.heldAccount')}</p>}
                 {payment.payout_state==='cancelled_by_reversal'&&<p role="status">{t('payments.cancelledByReversal')}</p>}

@@ -1,6 +1,6 @@
 import CouncilTermsPanel from '@/components/sim/CouncilTermsPanel';
 import Stage2CouncilPanel from '@/components/sim/Stage2CouncilPanel';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { FlaskConical } from 'lucide-react';
 import { useT } from '@/i18n/I18nContext';
 import { useFn } from '@/hooks/useFn';
@@ -22,18 +22,29 @@ import ApprovalPanel from '@/components/money/ApprovalPanel';
  * screen exists to prove the arithmetic, the ledger and the controls.
  */
 export default function MoneyEngine() {
-  const { tt } = useT();
+  const { t, tt } = useT();
   const ledger = useFn('simPayment', { action: 'ledger' });
   const alerts = useFn('simPayment', { action: 'alerts' });
   const tests = useFn('simPayment', { action: 'selfTest' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [started, setStarted] = useState(null);
+  // One key per form: a retry or a second press sends the same key, so the
+  // server returns the first payment instead of making another one.
+  const attempt = useRef({ form: null, key: null });
 
   const start = async (form) => {
+    if (busy) return;
+    const sig = JSON.stringify(form);
+    if (attempt.current.form !== sig) attempt.current = { form: sig, key: newKey('r7') };
     setBusy(true);
     setError(null);
+    setStarted(null);
     try {
-      await callFn('simPayment', { action: 'initiate', ...form, idempotency_key: newKey('r7') });
+      const result = await callFn('simPayment', { action: 'initiate', ...form, idempotency_key: attempt.current.key });
+      setStarted({ reference: result?.payment?.reference || '—', duplicate: Boolean(result?.duplicate) });
+      // The next deliberate start is a new attempt; the server still refuses it while this one is open.
+      attempt.current = { form: null, key: null };
       ledger.reload();
     } catch (issue) {
       setError({ err: issue });
@@ -70,6 +81,13 @@ export default function MoneyEngine() {
         <CouncilTermsPanel admin />
         <Stage2CouncilPanel admin />
         <SplitPanel onStart={start} busy={busy} />
+        {started && (
+          <div role="status">
+            <Notice tone="positive">
+              {t(started.duplicate ? 'split.alreadyStarted' : 'split.started', { reference: started.reference })}
+            </Notice>
+          </div>
+        )}
 
         <AsyncBlock state={ledger}>
           {(data) => (

@@ -3,7 +3,7 @@ import { allRows, leasePayoutGuard } from '../../shared/stage2Payout.ts';
 import { settlementRules } from '../../shared/settlementRules.ts';
 import { feeEvidence } from '../../shared/councilFee.ts';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { cleanText, fail, getPolicyRules, json, nextSerial, rentRates } from '../../shared/moneyOps.ts';
+import { asRows, cleanText, fail, getPolicyRules, json, nextSerial, rentRates } from '../../shared/moneyOps.ts';
 import {
   MOCK_PARTNER,
   STAGE,
@@ -66,6 +66,7 @@ function shape(payment) {
     partner_charge: wholeTZS(payment.partner_charge),
     fee_status: payment.fee_status || 'proposed',
     payout_state: payment.payout_state || null,
+    failure_reason: payment.failure_reason || null,
     tax: wholeTZS(payment.tax),
     agent_commission: wholeTZS(payment.agent_commission),
     service_fee: wholeTZS(payment.service_fee),
@@ -84,6 +85,19 @@ function shape(payment) {
     simulation: true,
     created_date: payment.created_date || null,
   };
+}
+
+// A tenancy has at most one payment that is still open (initiated or pending).
+// Oldest first, by creation time and then id, so every caller agrees which one stays.
+async function openPayments(base44, tenancyId) {
+  const rows = asRows(await base44.asServiceRole.entities.SimPayment.filter(
+    { tenancy_id: tenancyId, state: { $in: ['initiated', 'pending'] } }, '-created_date', 50));
+  return rows.sort((a, b) =>
+    String(a.created_date || '').localeCompare(String(b.created_date || '')) || String(a.id).localeCompare(String(b.id)));
+}
+
+function alreadyOpen(payment) {
+  return fail(409, 'PAYMENT_ALREADY_OPEN', 'A payment is already open for this tenancy', { reference: payment.reference || null });
 }
 
 async function raiseAlert(base44, input) {
@@ -214,6 +228,14 @@ export default async function (req) {
         }
       }
 
+      // A second start for the same tenancy is refused while the first is open,
+      // so pressing start twice, or two people starting at once, never asks the
+      // tenant to pay twice.
+      if (tenancyId) {
+        const [open] = await openPayments(base44, tenancyId);
+        if (open) return alreadyOpen(open);
+      }
+
       const reference = await nextSerial(base44, 'SimPayment', `IBMT-SIM-${new Date().getFullYear()}-`);
       const created = await base44.asServiceRole.entities.SimPayment.create({
         reference,
@@ -247,6 +269,24 @@ export default async function (req) {
         policy_version: rule ? rule.version : null,
         idempotency_key: idempotencyKey || null,
       });
+
+      // Two starts that passed the check together: the oldest stays and this one
+      // is closed as failed, with the reason, before anyone can pay it.
+      if (tenancyId) {
+        const [first] = await openPayments(base44, tenancyId);
+        if (first && first.id !== created.id) {
+          const at = new Date().toISOString();
+          await base44.asServiceRole.entities.SimPayment.updateMany(
+            { id: created.id, state: 'initiated' },
+            { $set: {
+              state: 'failed',
+              failure_reason: 'duplicate_start',
+              state_history: [...created.state_history, { from: 'initiated', to: 'failed', at, by: user.id, note: `Duplicate start: ${first.reference || first.id} is already open` }],
+            } },
+          );
+          return alreadyOpen(first);
+        }
+      }
 
       return json({ payment: shape(created), simulation: true });
     }

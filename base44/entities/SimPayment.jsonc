@@ -110,6 +110,10 @@
       ],
       "default": "initiated"
     },
+    "failure_reason": {
+      "type": "string",
+      "description": "Why the payment failed when the system closed it, e.g. duplicate_start"
+    },
     "state_history": {
       "type": "array",
       "items": {

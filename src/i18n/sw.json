@@ -673,7 +673,8 @@
     "RENT_MISMATCH": "Kiasi lazima kiwe sawa na kodi ya mwezi iliyosajiliwa mara idadi ya miezi.",
     "COUNCIL_MISMATCH": "Halmashauri uliyochagua si ya uniti hii.",
     "FEE_APPROVAL_REQUIRED": "Watu wawili lazima waidhinishe ada ya sasa ya halmashauri kwanza.",
-    "ALREADY_NOMINATED": "Akaunti hii tayari imependekezwa. Idhinisha iliyo kwenye orodha."
+    "ALREADY_NOMINATED": "Akaunti hii tayari imependekezwa. Idhinisha iliyo kwenye orodha.",
+    "PAYMENT_ALREADY_OPEN": "Malipo {reference} tayari yako wazi kwa upangaji huu. Ripoti matokeo yake au yaweke kama yameshindwa kabla ya kuanzisha mengine."
   },
   "labels": {
     "method": {
@@ -1086,7 +1087,9 @@
       "no_agent": "uniti haina wakala",
       "rent_only": "kwenye kodi pekee",
       "remainder": "kodi ukiondoa mistari iliyo juu"
-    }
+    },
+    "started": "Malipo ya majaribio {reference} yameanzishwa. Ripoti matokeo ya mshirika kwenye orodha ya malipo hapa chini.",
+    "alreadyStarted": "Malipo {reference} yalikwisha anzishwa ulipobonyeza mara ya kwanza. Hakuna jipya lililoundwa."
   },
   "wardVerify": {
     "filter": {
@@ -1267,7 +1270,8 @@
     "heldLimit": "Malipo yameshikiliwa kwa kikomo cha pochi: ongeza akaunti ya benki.",
     "heldAccount": "Malipo yameshikiliwa: hakuna akaunti ya malipo inayostahili, au idhini ya malipo iliondolewa. Yanabaki yameshikiliwa hadi idhini itolewe tena na akaunti iidhinishwe.",
     "cancelledByReversal": "Malipo haya yalirejeshwa; malipo yaliyoshikiliwa yamefutwa na hayatatolewa.",
-    "alertReviewed": "Imekaguliwa kwenye skrini ya majaribio"
+    "alertReviewed": "Imekaguliwa kwenye skrini ya majaribio",
+    "duplicateStart": "Yamefungwa kama yameshindwa: malipo mengine ya upangaji huu yalianzishwa wakati huo huo."
   },
   "deposit": {
     "title": "Amana",

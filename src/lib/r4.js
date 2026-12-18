@@ -24,9 +24,9 @@ export function fnError(error) {
     }
   }
   if (code && hasKey(`errors.${code}`)) {
-    // Figures the message needs, such as the size of a shortfall.
-    const figures = Object.entries(data.fields || {}).filter(([, value]) => typeof value === 'number');
-    return translate(`errors.${code}`, Object.fromEntries(figures.map(([name, value]) => [name, value.toLocaleString('en-US')])));
+    // Figures the message needs, such as the size of a shortfall, or a record reference.
+    const figures = Object.entries(data.fields || {}).filter(([, value]) => typeof value === 'number' || typeof value === 'string');
+    return translate(`errors.${code}`, Object.fromEntries(figures.map(([name, value]) => [name, typeof value === 'number' ? value.toLocaleString('en-US') : value])));
   }
   return code ? translate('errors.genericWithCode', { code }) : translate('errors.generic');
 }

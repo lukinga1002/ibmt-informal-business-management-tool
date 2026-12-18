@@ -673,7 +673,8 @@
     "RENT_MISMATCH": "The amount must equal the registered monthly rent times the number of months.",
     "COUNCIL_MISMATCH": "The council you chose is not the council of this unit.",
     "FEE_APPROVAL_REQUIRED": "Two people must approve the current council fee first.",
-    "ALREADY_NOMINATED": "This account is already nominated. Approve the entry in the list."
+    "ALREADY_NOMINATED": "This account is already nominated. Approve the entry in the list.",
+    "PAYMENT_ALREADY_OPEN": "Payment {reference} is already open for this tenancy. Report its result or mark it failed before starting another."
   },
   "labels": {
     "method": {
@@ -1086,7 +1087,9 @@
       "no_agent": "no agent on this unit",
       "rent_only": "on the rent only",
       "remainder": "rent less the lines above"
-    }
+    },
+    "started": "Simulated payment {reference} started. Report the partner's result in the payments list below.",
+    "alreadyStarted": "Payment {reference} was already started by your earlier press. Nothing new was created."
   },
   "wardVerify": {
     "filter": {
@@ -1267,7 +1270,8 @@
     "heldLimit": "Payout held by the wallet limit: add a bank account.",
     "heldAccount": "Payout held: there is no eligible payout account, or payment consent was withdrawn. It stays held until consent is given again and an account is approved.",
     "cancelledByReversal": "This payment was reversed; the held payout is cancelled and will not be released.",
-    "alertReviewed": "Reviewed in the simulation screen"
+    "alertReviewed": "Reviewed in the simulation screen",
+    "duplicateStart": "Closed as failed: another payment for this tenancy was started at the same time."
   },
   "deposit": {
     "title": "Deposit",
