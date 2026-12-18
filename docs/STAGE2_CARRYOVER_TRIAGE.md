@@ -41,3 +41,22 @@ simulation is merged or published. "Known limit" means it is written into the re
 - Public repository: it shows the app id and function code (not re-scanned for secrets in this triage). Make it private before real data.
 - Hosting location, retention periods and consent wording (PDPA s.28, s.31-32).
 - The three lease questions: Stage 1 payment wording, bilingual lease, approval without ownership documents.
+
+## Status (2026-12-18)
+
+B1-B4, S1 and S2 are fixed in `8ad3694` (9 new tests, each failing on the previous code; 205/205, lint and
+build clean) and deployed to the test app (bundle `index-DAcXbFOD.js`, 48 functions, no production id in `dist`).
+
+Live checks, landlord account and signed out:
+
+| Fix | Live result |
+|---|---|
+| B2 join link | `/rent/tenant/join/<code>`: `tenantSelfRegister` 403, page shows "Huduma hii haipatikani kwa sasa"; no NIDA text. |
+| B2 Pangisha | Form fields: unit, tenant name, phone, rent, start date, notes; no NIDA. |
+| B4 QR | Signed lease IBMT-LSE-2026-000003: QR is a `data:image/png` drawn in the page; 0 requests to api.qrserver.com. |
+
+Not yet checked live: B1 (needs an approval by official 2), B3 (needs a direct-write attempt), S1 (needs an
+unposted payment; covered by tests), S2 (needs an official queue read, then the landlord's privacy desk).
+
+New known limit: a `ledger_missing` alert is resolved only by the partner repeating its success message; the
+screens no longer offer that button on succeeded payments. Acceptable for the simulation.
