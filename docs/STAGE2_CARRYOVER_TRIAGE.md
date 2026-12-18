@@ -33,11 +33,11 @@ simulation is merged or published. "Known limit" means it is written into the re
 | Direct owner writes on Permit, Listing, SecurityDeposit | No payment or split reads them; permits are switched off. Fix when those modules return. |
 | Ward is free text | A misspelt ward reaches no officer (fails closed), it is never shown to the wrong one. Replace with a ward list. |
 | Plain 500 when a host read limit is hit | Wording only; no data is changed. |
-| Roles granted by one admin (no second approver) | Test app only; needed before real data. Every grant is in the audit log. |
+| Roles granted by one admin (no second approver) | Test app only; needed before real data. (Whether every grant is audit-logged was not re-checked in this triage.) |
 | District council Swahili wording | Goes to the native Swahili review. |
 
 ## Founder or lawyer decisions (not code)
 
-- Public repository: it holds no secrets, but shows the app id and function code. Make it private before real data.
+- Public repository: it shows the app id and function code (not re-scanned for secrets in this triage). Make it private before real data.
 - Hosting location, retention periods and consent wording (PDPA s.28, s.31-32).
 - The three lease questions: Stage 1 payment wording, bilingual lease, approval without ownership documents.
