@@ -55,10 +55,11 @@ Live checks, landlord account and signed out:
 | B2 Pangisha | Form fields: unit, tenant name, phone, rent, start date, notes; no NIDA. |
 | B4 QR | Signed lease IBMT-LSE-2026-000003: QR is a `data:image/png` drawn in the page; 0 requests to api.qrserver.com. |
 | B1 certificate | 2026-12-19, official 2, SW at 375 px: approval of IBMT-REG-2026-73151518 (unit IBMT-UNIT-2026-94777026) saved by the founder, `decideRegistration` 200, notice "Cheti IBMT-CERT-2026-01005 kimetolewa…". "Zote" lists five approved cases with five different numbers, 01001-01005. |
-| S2 queue read | Same session: `registrationQueue` 200 with logging on; the queue showed all three cases. Landlord privacy-desk entry still to check. |
+| S2 queue read | Same session: `registrationQueue` 200 with logging on; the queue showed all three cases. |
+| S2 landlord side | SIM Test Landlord, `/privacy`, SW at 375 px: "Nani alifungua kumbukumbu zangu" lists 7 entries: 3 at 08:27:51 (the three waiting cases) and 4 at 08:29:11 (approved cases first shown under "Zote"). No officer name or id shown. **Defect:** each entry shows raw English and codes on the Swahili screen ("mtaa_officer", "Registration verification", "VerificationCase") and leaves out the office and the case reference. |
 
 Not yet checked live: B3 (needs a direct-write attempt), S1 (needs an
-unposted payment; covered by tests), S2 (needs an official queue read, then the landlord's privacy desk).
+unposted payment; covered by tests), S2 checked live; its display defect is open.
 
 New known limit: a `ledger_missing` alert is resolved only by the partner repeating its success message; the
 screens no longer offer that button on succeeded payments. Acceptable for the simulation.
