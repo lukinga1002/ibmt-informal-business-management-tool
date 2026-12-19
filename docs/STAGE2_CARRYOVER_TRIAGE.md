@@ -59,7 +59,13 @@ Live checks, landlord account and signed out:
 | S2 landlord side | SIM Test Landlord, `/privacy`, SW at 375 px: "Nani alifungua kumbukumbu zangu" lists 7 entries: 3 at 08:27:51 (the three waiting cases) and 4 at 08:29:11 (approved cases first shown under "Zote"). No officer name or id shown. **Defect:** each entry shows raw English and codes on the Swahili screen ("mtaa_officer", "Registration verification", "VerificationCase") and leaves out the office and the case reference. |
 
 Not yet checked live: B3 (needs a direct-write attempt), S1 (needs an
-unposted payment; covered by tests), S2 checked live; its display defect is open.
+unposted payment; covered by tests), S2 checked live; its display defect was fixed in `7bebe44` (see below).
 
 New known limit: a `ledger_missing` alert is resolved only by the partner repeating its success message; the
 screens no longer offer that button on succeeded payments. Acceptable for the simulation.
+
+### Access history display, live (2026-12-19, `7bebe44`, bundle `index-LveFWcIn.js`)
+
+SIM Test Landlord, `/privacy`, SW at 375 px: the seven entries now read as one line, "Afisa wa Mtaa ·
+SIMULATION - Test Ward", "Kukagua usajili wa nyumba", "Usajili (7): IBMT-REG-2026-71091610, … na 3 zaidi".
+No raw codes or English on the screen; no officer named; no overflow. English labels are covered by tests.
