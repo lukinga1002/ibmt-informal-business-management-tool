@@ -107,7 +107,10 @@ mandate, intake, viewing, payout roster, settlement, recovery exception, open re
 | Archive pressed | Founder (admin) | Notice "Imehifadhiwa kando. Hakuna kilichofutwa." |
 | Re-check of the duplicate | Agent | Stored "Ilihifadhiwa kando: 19 Des 2026, 14:11" (EAT) with the reason above; Restore ("Rudisha") now offered |
 | Read-only check of the original `…f13bc11` | Agent | Not archived; guard refuses it: "Hakuna pacha hai: hii si nakala na haiwezi kuhifadhiwa kando." |
+| Landlord payout picker (`/rent/landlord/payouts`) | Agent, signed in as SIM Test Landlord | 9 buildings; SIM-004 listed once, option value `6af592dc979d72db1f13bc11` (the original) |
+| Landlord unit picker (`/rent/landlord/mandates`, all 14 units) | Agent, signed in as SIM Test Landlord | IBMT-UNIT-2026-94777020 listed once, value `6af592dc1e927120c0eaba9b` (the original unit); duplicate unit `…01e22d58` absent |
 
 Nothing was deleted. Server audit entries `property.archived` and `unit.archived` are written by the
-function (actor role `platform_admin`); they were not read back through the UI. Still open: a landlord-side look
-at the payout picker and unit lists showing SIM-004 once (covered by `tests/record-archive.test.mjs`).
+function (actor role `platform_admin`); they were not read back through the UI. The portfolio register
+(`/rent/landlord/portfolio`) shows only the 8 newest units, so SIM-004-A falls outside it either way; the
+mandate picker above loads up to 50 units and is the complete check.
