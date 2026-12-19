@@ -24,7 +24,8 @@ const CASE_STATUSES = ['submitted', 'queried'];
  * own id goes to the audit log, which only the admin reads.
  */
 async function logQueueRead(db, user, { admin, wards, recordType, shown }) {
-  const actorOrg = admin ? 'IBMT admin' : `Mtaa office: ${wards.join(', ')}`;
+  // Language-neutral: the screen adds the words (src/lib/accessHistory.js).
+  const actorOrg = admin ? 'IBMT' : wards.join(', ');
   const actorRole = admin ? 'admin' : 'mtaa_officer';
   const now = new Date();
   const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();

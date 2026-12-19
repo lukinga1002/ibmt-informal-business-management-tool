@@ -81,7 +81,7 @@ export default async function (req) {
         };
       });
 
-      const accessPage = await base44.entities.AccessLog.filter({ subject_id: user.id }, { sort: '-occurred_at', limit: 10 });
+      const accessPage = await base44.entities.AccessLog.filter({ subject_id: user.id }, { sort: '-occurred_at', limit: 50 });
       const deletionPage = await base44.entities.DeletionRequest.filter({ subject_id: user.id }, { sort: '-created_date', limit: 1 });
       const { row, periods } = await retentionPeriods(base44);
 
@@ -178,7 +178,7 @@ export default async function (req) {
           state: row.state,
         })),
         consents: consents.map((row) => ({ purpose: row.purpose, granted: row.granted, version: row.version })),
-        access_history: access.map((row) => ({ actor_role: row.actor_role, purpose: row.purpose, at: row.occurred_at })),
+        access_history: access.map((row) => ({ actor_role: row.actor_role, office: row.actor_org || null, purpose: row.purpose, record_type: row.record_type || null, record_reference: row.record_reference || null, at: row.occurred_at })),
       };
 
       const exportRow = await base44.entities.ExportRequest.create({

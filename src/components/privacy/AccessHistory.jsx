@@ -1,10 +1,14 @@
 import { useT } from '@/i18n/I18nContext';
 import SectionCard from '@/components/ibmt/SectionCard';
 import Notice from '@/components/ibmt/Notice';
+import { groupAccessHistory } from '@/lib/accessHistory';
 
-/** Who opened my records, in what role, and why. */
+const SHOWN_REFERENCES = 4;
+
+/** Who opened my records, from which office, why, and which records. */
 export default function AccessHistory({ rows = [] }) {
   const { tt, lang } = useT();
+  const groups = groupAccessHistory(rows, lang);
 
   return (
     <SectionCard
@@ -14,22 +18,30 @@ export default function AccessHistory({ rows = [] }) {
         sw: 'Kila mtazamo rasmi wa kumbukumbu zako huandikwa hapa pamoja na sababu.',
       })}
     >
-      {rows.length === 0 ? (
+      {groups.length === 0 ? (
         <Notice tone="neutral">{tt({ en: 'No one has opened your records yet.', sw: 'Hakuna aliyefungua kumbukumbu zako bado.' })}</Notice>
       ) : (
         <ul className="divide-y divide-border">
-          {rows.map((row) => (
-            <li key={row.id} className="py-2 text-[12px] first:pt-0 last:pb-0">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="font-medium">{row.actor_role}</span>
-                <span className="ibmt-hint">
-                  {row.occurred_at ? new Date(row.occurred_at).toLocaleString(lang === 'sw' ? 'sw-TZ' : 'en-GB') : ''}
-                </span>
-              </div>
-              <p className="text-muted-foreground">{row.purpose}</p>
-              {row.record_type && <p className="ibmt-hint">{row.record_type}</p>}
-            </li>
-          ))}
+          {groups.map((group) => {
+            const extra = group.references.length - SHOWN_REFERENCES;
+            return (
+              <li key={group.key} className="py-2 text-[12px] first:pt-0 last:pb-0">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="font-medium">{group.office ? `${group.role} · ${group.office}` : group.role}</span>
+                  <span className="ibmt-hint">
+                    {group.latest ? new Date(group.latest).toLocaleString(lang === 'sw' ? 'sw-TZ' : 'en-GB') : ''}
+                  </span>
+                </div>
+                <p className="text-muted-foreground">{group.purpose}</p>
+                {group.references.length > 0 && (
+                  <p className="ibmt-hint break-words">
+                    {group.record} ({group.references.length}): <span className="ibmt-num">{group.references.slice(0, SHOWN_REFERENCES).join(', ')}</span>
+                    {extra > 0 ? tt({ en: ` and ${extra} more`, sw: ` na ${extra} zaidi` }) : ''}
+                  </p>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </SectionCard>

@@ -209,11 +209,30 @@ test("an officer's queue read is logged once per landlord per day, and in the au
   }
   assert.deepEqual(w.records.AccessLog.map((r) => r.subject_id).sort(), ["L-v1", "L-v2"]);
   for (const row of w.records.AccessLog) {
-    assert.equal(row.actor_org, "Mtaa office: SIM ward");
+    assert.equal(row.actor_org, "SIM ward");
     assert.equal(row.record_type, "VerificationCase");
     assert.equal("actor_id" in row, false, "the landlord's view does not name the officer");
   }
   const audit = w.records.AuditLog.filter((r) => r.action === "registration_queue_read");
   assert.equal(audit.length, 2);
   assert.equal(audit[0].actor_id, "O");
+});
+
+test("the access history reads in one language, names the office and groups one queue view", async () => {
+  const { groupAccessHistory } = await import("../src/lib/accessHistory.js");
+  const at = "2026-12-19T05:27:51.000Z";
+  const rows = [
+    ...["REG-1", "REG-2", "REG-3"].map((ref) => ({ actor_role: "mtaa_officer", actor_org: "SIMULATION - Test Ward", purpose: "Registration verification", record_type: "VerificationCase", record_reference: ref, occurred_at: at })),
+    { actor_role: "mtaa_officer", actor_org: "Mtaa office: SIMULATION - Test Ward", purpose: "Registration verification", record_type: "VerificationCase", record_reference: "REG-4", occurred_at: at },
+  ];
+  const sw = groupAccessHistory(rows, "sw");
+  assert.equal(sw.length, 1, "one office, one day, one purpose is one line");
+  assert.deepEqual(sw[0].references, ["REG-1", "REG-2", "REG-3", "REG-4"]);
+  assert.deepEqual([sw[0].role, sw[0].office, sw[0].purpose, sw[0].record], ["Afisa wa Mtaa", "SIMULATION - Test Ward", "Kukagua usajili wa nyumba", "Usajili"]);
+  const shown = JSON.stringify(sw.map(({ role, office, purpose, record }) => [role, office, purpose, record]));
+  for (const raw of ["mtaa_officer", "VerificationCase", "Registration verification", "Mtaa office"]) assert.equal(shown.includes(raw), false, raw);
+  const en = groupAccessHistory(rows, "en")[0];
+  assert.deepEqual([en.role, en.purpose, en.record], ["Ward officer", "Checking a property registration", "Registrations"]);
+  const page = read("src/components/privacy/AccessHistory.jsx");
+  assert.doesNotMatch(page, /\{row\.(actor_role|purpose|record_type)\}/);
 });
