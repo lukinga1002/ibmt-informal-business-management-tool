@@ -54,8 +54,10 @@ Live checks, landlord account and signed out:
 | B2 join link | `/rent/tenant/join/<code>`: `tenantSelfRegister` 403, page shows "Huduma hii haipatikani kwa sasa"; no NIDA text. |
 | B2 Pangisha | Form fields: unit, tenant name, phone, rent, start date, notes; no NIDA. |
 | B4 QR | Signed lease IBMT-LSE-2026-000003: QR is a `data:image/png` drawn in the page; 0 requests to api.qrserver.com. |
+| B1 certificate | 2026-12-19, official 2, SW at 375 px: approval of IBMT-REG-2026-73151518 (unit IBMT-UNIT-2026-94777026) saved by the founder, `decideRegistration` 200, notice "Cheti IBMT-CERT-2026-01005 kimetolewa…". "Zote" lists five approved cases with five different numbers, 01001-01005. |
+| S2 queue read | Same session: `registrationQueue` 200 with logging on; the queue showed all three cases. Landlord privacy-desk entry still to check. |
 
-Not yet checked live: B1 (needs an approval by official 2), B3 (needs a direct-write attempt), S1 (needs an
+Not yet checked live: B3 (needs a direct-write attempt), S1 (needs an
 unposted payment; covered by tests), S2 (needs an official queue read, then the landlord's privacy desk).
 
 New known limit: a `ledger_missing` alert is resolved only by the partner repeating its success message; the
