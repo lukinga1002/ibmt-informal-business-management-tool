@@ -52,7 +52,3 @@ export const DISCLAIMER = {
   sw: 'Usajili huu si uthibitisho wa umiliki.',
   en: 'Registration does not prove ownership.',
 };
-
-export function councilForWard(ward) {
-  return PILOT_COUNCILS.find((council) => council.wards.includes(ward)) || PILOT_COUNCILS[0];
-}

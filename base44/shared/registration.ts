@@ -48,8 +48,18 @@ export function reference(prefix) {
   return `IBMT-${prefix}-2026-${tail}${randomDigits(2)}`;
 }
 
+export const CERTIFICATE_PREFIX = 'IBMT-CERT-2026-';
+
 export function certificateNumber(sequence) {
-  return `IBMT-CERT-2026-${String(1000 + sequence).padStart(5, '0')}`;
+  return `${CERTIFICATE_PREFIX}${String(1000 + sequence).padStart(5, '0')}`;
+}
+
+/** The sequence inside a certificate number, or 0 for anything else. */
+export function certificateSequence(value) {
+  const text = String(value || '');
+  if (!text.startsWith(CERTIFICATE_PREFIX)) return 0;
+  const number = Number(text.slice(CERTIFICATE_PREFIX.length));
+  return Number.isFinite(number) && number > 1000 ? number - 1000 : 0;
 }
 
 export async function sha256(value) {
@@ -111,6 +121,53 @@ export async function checkHashedOtp({ challenge, code, now = new Date().toISOSt
   }
 
   return { ok: true, reason: 'ok', attempts, locked_until: null };
+}
+
+/**
+ * Judges one code attempt and records it, safely under concurrency.
+ *
+ * Found on the hosted test app (2026-11-12): five simultaneous approvals with
+ * one single-use code all succeeded, because each read the challenge, judged
+ * it, then wrote it back. The same read-then-write let parallel wrong guesses
+ * all record as one attempt, so the attempt limit did not hold.
+ *
+ * Here the attempt is counted before it is judged, with a compare-and-set on
+ * the attempt counter (hosted updateMany is atomic per record): of several
+ * requests that read the same state, one takes the slot and the rest are
+ * refused without their code ever being compared. A correct code is then
+ * consumed with a second compare-and-set, so it succeeds once.
+ *
+ * `otp` is the OtpChallenge entity handle (service role). `check` is the rule
+ * set to judge with: checkHashedOtp, or r7's plain checkOtp for older flows.
+ */
+export async function attemptOtp(otp, challenge, code, { now = new Date().toISOString(), check = checkHashedOtp } = {}) {
+  const current = challenge || {};
+  const prior = Number(current.attempts) || 0;
+  if (current.consumed_at) return { ok: false, reason: 'already_used', attempts: prior, locked_until: current.locked_until || null };
+  if (current.locked_until && new Date(current.locked_until) > new Date(now)) {
+    return { ok: false, reason: 'locked', attempts: prior, locked_until: current.locked_until };
+  }
+  if (current.expires_at && new Date(current.expires_at) <= new Date(now)) {
+    return { ok: false, reason: 'expired', attempts: prior, locked_until: null };
+  }
+
+  const slot = await otp.updateMany(
+    { id: current.id, attempts: current.attempts === undefined ? null : current.attempts, consumed_at: null },
+    { $set: { attempts: prior + 1 } },
+  );
+  if (!slot || !slot.updated) return { ok: false, reason: 'concurrent_attempt', attempts: prior, locked_until: null };
+
+  const result = await check({ challenge: { ...current, attempts: prior }, code, now });
+  if (result.ok) {
+    const consumed = await otp.updateMany(
+      { id: current.id, attempts: prior + 1, consumed_at: null },
+      { $set: { consumed_at: now } },
+    );
+    if (!consumed || !consumed.updated) return { ok: false, reason: 'concurrent_attempt', attempts: prior + 1, locked_until: null };
+    return result;
+  }
+  if (result.locked_until) await otp.update(current.id, { locked_until: result.locked_until });
+  return result;
 }
 
 /**
@@ -188,12 +245,32 @@ export function wardListOf(user) {
   return Array.isArray(wards) ? wards : [];
 }
 
-export function servesWard(user, ward) {
+/** Ward names repeat between councils, so an officer's ward counts only inside their own council. */
+export function servesWard(user, ward, councilId) {
   if (!user) return false;
   if (user.role === 'admin') return true;
   const role = user.data ? user.data.ibmt_role : null;
   if (role !== 'mtaa_officer') return false;
+  if (!user.data.council_id || user.data.council_id !== councilId) return false;
   return wardListOf(user).includes(ward);
+}
+
+export const SIM_COUNCIL_CODE = 'SIM-TEST';
+export const SIM_WARD = 'SIMULATION - Test Ward';
+
+/**
+ * Why a council and a place do not belong together, or null when they do. A
+ * record must never carry one council's id with another place's address.
+ */
+export function councilProblem(council, { region, district, ward }) {
+  if (!council) return { code: 'COUNCIL_UNKNOWN', message: 'Choose a council from the list', fields: { council_id: 'Unknown council.' } };
+  if ((council.region && council.region !== region) || (council.district && council.district !== district)) {
+    return { code: 'JURISDICTION_MISMATCH', message: 'The region and district do not match the chosen council', fields: { council_id: 'Choose the district again.' } };
+  }
+  if (council.code === SIM_COUNCIL_CODE && ward !== SIM_WARD) {
+    return { code: 'JURISDICTION_MISMATCH', message: 'The simulation council only has the synthetic test ward', fields: { ward: `Choose ${SIM_WARD}.` } };
+  }
+  return null;
 }
 
 export function normaliseAddress(value) {

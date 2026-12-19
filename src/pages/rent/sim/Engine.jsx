@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import CouncilTermsPanel from '@/components/sim/CouncilTermsPanel';
+import Stage2CouncilPanel from '@/components/sim/Stage2CouncilPanel';
+import { useRef, useState } from 'react';
 import { FlaskConical } from 'lucide-react';
 import { useT } from '@/i18n/I18nContext';
 import { useFn } from '@/hooks/useFn';
-import { callFn, fnError, newKey } from '@/lib/r4';
+import { callFn, errorText, newKey } from '@/lib/r4';
 import { SIM_NOTICE } from '@/lib/money';
 import PageHeader from '@/components/ibmt/PageHeader';
 import Notice from '@/components/ibmt/Notice';
@@ -14,27 +16,39 @@ import TestPanel from '@/components/sim/TestPanel';
 import AlertQueue from '@/components/sim/AlertQueue';
 import CorrectionPanel from '@/components/money/CorrectionPanel';
 import ApprovalPanel from '@/components/money/ApprovalPanel';
+import ArchivePanel from '@/components/sim/ArchivePanel';
 
 /**
  * Simulation workspace for stages 2 and 3. No provider is connected: this
  * screen exists to prove the arithmetic, the ledger and the controls.
  */
 export default function MoneyEngine() {
-  const { tt } = useT();
+  const { t, tt } = useT();
   const ledger = useFn('simPayment', { action: 'ledger' });
   const alerts = useFn('simPayment', { action: 'alerts' });
   const tests = useFn('simPayment', { action: 'selfTest' });
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null);
+  const [started, setStarted] = useState(null);
+  // One key per form: a retry or a second press sends the same key, so the
+  // server returns the first payment instead of making another one.
+  const attempt = useRef({ form: null, key: null });
 
   const start = async (form) => {
+    if (busy) return;
+    const sig = JSON.stringify(form);
+    if (attempt.current.form !== sig) attempt.current = { form: sig, key: newKey('r7') };
     setBusy(true);
-    setError('');
+    setError(null);
+    setStarted(null);
     try {
-      await callFn('simPayment', { action: 'initiate', ...form, idempotency_key: newKey('r7') });
+      const result = await callFn('simPayment', { action: 'initiate', ...form, idempotency_key: attempt.current.key });
+      setStarted({ reference: result?.payment?.reference || '—', duplicate: Boolean(result?.duplicate) });
+      // The next deliberate start is a new attempt; the server still refuses it while this one is open.
+      attempt.current = { form: null, key: null };
       ledger.reload();
     } catch (issue) {
-      setError(fnError(issue));
+      setError({ err: issue });
     } finally {
       setBusy(false);
     }
@@ -47,7 +61,7 @@ export default function MoneyEngine() {
     <div className="space-y-6">
       <PageHeader
         kicker={tt({ en: 'Money engine', sw: 'Injini ya fedha' })}
-        title={tt({ en: 'Stages 2 and 3 — simulation', sw: 'Hatua 2 na 3 — majaribio' })}
+        title={tt({ en: 'Stage 2 — simulation', sw: 'Hatua 2 — majaribio' })}
         lede={tt({
           en: 'The split, the payment states, the ledger and the callback rules, running end to end with a mock partner.',
           sw: 'Mgawanyo, hali za malipo, daftari na kanuni za taarifa, vikifanya kazi kwa mshirika wa kubuni.',
@@ -62,10 +76,24 @@ export default function MoneyEngine() {
         {tt(SIM_NOTICE)}
       </Notice>
 
-      {error && <Notice tone="danger" className="mt-4">{error}</Notice>}
 
       <div className="space-y-6">
+        <CouncilTermsPanel admin />
+        <Stage2CouncilPanel admin />
         <SplitPanel onStart={start} busy={busy} />
+        {/* Next to the start button, so the result is seen on a phone without scrolling up. */}
+        {error && (
+          <div role="alert">
+            <Notice tone="danger">{errorText(error)}</Notice>
+          </div>
+        )}
+        {started && (
+          <div role="status">
+            <Notice tone="positive">
+              {t(started.duplicate ? 'split.alreadyStarted' : 'split.started', { reference: started.reference })}
+            </Notice>
+          </div>
+        )}
 
         <AsyncBlock state={ledger}>
           {(data) => (
@@ -83,6 +111,7 @@ export default function MoneyEngine() {
 
         <AlertQueue state={alerts} onCleared={alerts.reload} />
         <TestPanel state={tests} />
+        <ArchivePanel />
       </div>
     </div>
   );

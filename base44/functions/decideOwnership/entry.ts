@@ -1,6 +1,8 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { cleanText, fail, hasIbmtRole, json } from '../../shared/moneyOps.ts';
 import { applyRegistrationDecision } from '../../shared/verification.ts';
+import { servesWard } from '../../shared/registration.ts';
+import { trustedMe } from '../../shared/trustedRole.ts';
 
 /**
  * RETIRED. decideRegistration is the decision path; this endpoint stays only
@@ -14,7 +16,7 @@ import { applyRegistrationDecision } from '../../shared/verification.ts';
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await trustedMe(base44);
     if (!user) return fail(401, 'SESSION_EXPIRED', 'Sign in required');
     if (!hasIbmtRole(user, 'mtaa_officer')) {
       return fail(403, 'FORBIDDEN', 'Only a mtaa officer can verify ownership evidence');
@@ -27,8 +29,8 @@ export default async function (req) {
 
     if (!unitId) return fail(422, 'VALIDATION', 'The unit is required');
 
-    const unit = await base44.entities.RentalUnit.get(unitId).catch(() => null);
-    if (!unit) return fail(404, 'NOT_FOUND', 'That unit is not visible to you');
+    const unit = await base44.asServiceRole.entities.RentalUnit.get(unitId).catch(() => null);
+    if (!unit || !servesWard(user, unit.ward, unit.council_id)) return fail(404, 'NOT_FOUND', 'That unit is not visible to you');
 
     const audit = (action, outcome, note, detail = null) =>
       base44.asServiceRole.entities.AuditLog.create({

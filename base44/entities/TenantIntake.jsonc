@@ -35,7 +35,7 @@
     },
     "nida_number": {
       "type": "string",
-      "description": "The tenant's NIDA national identity number: twenty digits, required before the tenant is recorded."
+      "description": "Legacy only. Not collected in Stage 2 (data minimisation); older rows may hold one."
     },
     "rent_amount": {
       "type": "number",
@@ -119,7 +119,6 @@
   "required": [
     "tenant_name",
     "tenant_phone",
-    "nida_number",
     "entered_by_role"
   ],
   "rls": {
@@ -141,25 +140,7 @@
         }
       ]
     },
-    "create": {
-      "$or": [
-        {
-          "user_condition": {
-            "data.ibmt_role": "landlord"
-          }
-        },
-        {
-          "user_condition": {
-            "data.ibmt_role": "agent"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
-    },
+    "create": false,
     "update": {
       "$or": [
         {

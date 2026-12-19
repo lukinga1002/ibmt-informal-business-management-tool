@@ -153,6 +153,14 @@
       "type": "string",
       "format": "date-time"
     },
+    "decision_lock": {
+      "type": "string",
+      "description": "Short claim held while one decision is saved (shared/recordClaim.ts)"
+    },
+    "decision_lock_at": {
+      "type": "string",
+      "format": "date-time"
+    },
     "otp_sent_at": {
       "type": "string",
       "format": "date-time",
@@ -261,64 +269,14 @@
           "data.landlord_id": "{{user.id}}"
         },
         {
-          "$and": [
-            {
-              "user_condition": {
-                "data.ibmt_role": "mtaa_officer"
-              }
-            },
-            {
-              "data.ward": {
-                "$in": "{{user.data.ward_ids}}"
-              }
-            }
-          ]
-        },
-        {
-          "$and": [
-            {
-              "user_condition": {
-                "data.ibmt_role": "council_official"
-              }
-            },
-            {
-              "data.council_id": "{{user.data.council_id}}"
-            }
-          ]
-        },
-        {
           "user_condition": {
             "role": "admin"
           }
         }
       ]
     },
-    "create": {
-      "created_by_id": "{{user.id}}"
-    },
-    "update": {
-      "$or": [
-        {
-          "$and": [
-            {
-              "user_condition": {
-                "data.ibmt_role": "mtaa_officer"
-              }
-            },
-            {
-              "data.ward": {
-                "$in": "{{user.data.ward_ids}}"
-              }
-            }
-          ]
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
-    },
+    "create": false,
+    "update": false,
     "delete": {
       "user_condition": {
         "role": "admin"

@@ -8,6 +8,7 @@ import {
   json,
 } from '../../shared/moneyOps.ts';
 import { requireModule } from '../../shared/moduleGate.ts';
+import { trustedMe } from '../../shared/trustedRole.ts';
 
 /**
  * A district official reviews a submitted ward report. The reason is
@@ -17,7 +18,7 @@ import { requireModule } from '../../shared/moduleGate.ts';
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await trustedMe(base44);
     if (!user) return fail(401, 'SESSION_EXPIRED', 'Sign in required');
 
     const blocked = await requireModule(base44, 'ward_reports_module');
@@ -39,16 +40,16 @@ export default async function (req) {
       return fail(422, 'VALIDATION', 'A review reason of at least 10 characters is required', { reason: 'Write the reason for the record (at least 10 characters).' });
     }
 
-    const report = await base44.entities.WardReport.get(reportId).catch(() => null);
+    const report = await base44.asServiceRole.entities.WardReport.get(reportId).catch(() => null);
     if (!report) return fail(404, 'NOT_FOUND', 'That ward report is not visible to you');
 
     const userDistrict = (user.data && user.data.district) || null;
-    if (user.role !== 'admin' && userDistrict && report.district && report.district !== userDistrict) {
+    if (user.role !== 'admin' && (!userDistrict || report.district !== userDistrict)) {
       return fail(403, 'JURISDICTION', 'The ward report is outside your assigned district');
     }
 
     const reviewStatus = decision === 'approved' ? 'reviewed' : 'flagged';
-    const updated = await base44.entities.WardReport.update(reportId, {
+    const updated = await base44.asServiceRole.entities.WardReport.update(reportId, {
       review_status: reviewStatus,
       review_note: bilingual(reason, reason),
       reviewed_at: isoNow(),

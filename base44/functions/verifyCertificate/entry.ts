@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { cleanText, fail, json } from '../../shared/moneyOps.ts';
+import { asRows, cleanText, fail, json } from '../../shared/moneyOps.ts';
 import { publicCertificateView } from '../../shared/registration.ts';
 
 /**
@@ -14,9 +14,10 @@ export default async function (req) {
     if (!certificate) return fail(422, 'VALIDATION', 'A certificate number is required');
 
     const page = await base44.asServiceRole.entities.VerificationCase
-      .filter({ certificate_no: certificate }, { limit: 1 })
+      .filter({ certificate_no: certificate }, { sort: 'created_date', limit: 10 })
       .catch(() => ({ items: [] }));
-    const record = (page.items || [])[0];
+    // During a clash the lower id keeps the number (shared/verification.ts).
+    const record = asRows(page).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[0];
 
     if (!record || record.status !== 'approved') {
       return json({ found: false, certificate_no: certificate });

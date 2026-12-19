@@ -7,6 +7,7 @@ import {
   json,
   nextSerial,
 } from '../../shared/moneyOps.ts';
+import { trustedMe } from '../../shared/trustedRole.ts';
 
 /**
  * Registers a rental unit. The serial reference and the district/ward
@@ -16,7 +17,7 @@ import {
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await trustedMe(base44);
     if (!user) return fail(401, 'SESSION_EXPIRED', 'Sign in required');
 
     const payload = await req.json().catch(() => ({}));
@@ -45,7 +46,7 @@ export default async function (req) {
     const district = cleanText(payload.district) || cleanText(user.data && user.data.district) || 'Kinondoni';
     const reference = await nextSerial(base44, 'RentalUnit', `IBMT-UNIT-${new Date().getFullYear()}-`, 'unit_ref');
 
-    const unit = await base44.entities.RentalUnit.create({
+    const unit = await base44.asServiceRole.entities.RentalUnit.create({
       unit_ref: reference,
       landlord_id: user.id,
       landlord_name: user.full_name,

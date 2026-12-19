@@ -2,10 +2,11 @@ import { useT } from '@/i18n/I18nContext';
 import SectionCard from '@/components/ibmt/SectionCard';
 import AsyncBlock from '@/components/gov/AsyncBlock';
 import { Check, X } from 'lucide-react';
+import { serverText } from '@/lib/serverText';
 
 /** Every worked example, run on the server, with its expected and actual values. */
 export default function TestPanel({ state }) {
-  const { tt } = useT();
+  const { tt, lang } = useT();
 
   return (
     <SectionCard
@@ -38,7 +39,7 @@ export default function TestPanel({ state }) {
                         {ok ? <Check className="h-4 w-4" aria-hidden="true" /> : <X className="h-4 w-4" aria-hidden="true" />}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[12px] font-medium">{row.name}</p>
+                        <p className="text-[12px] font-medium">{serverText(row.name, lang)}</p>
                         <p className="ibmt-hint">{row.group}</p>
                         {!ok && (
                           <p className="ibmt-num mt-1 text-[11px] text-destructive">

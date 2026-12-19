@@ -78,11 +78,6 @@
         },
         {
           "user_condition": {
-            "data.ibmt_role": "tra_admin"
-          }
-        },
-        {
-          "user_condition": {
             "role": "admin"
           }
         }

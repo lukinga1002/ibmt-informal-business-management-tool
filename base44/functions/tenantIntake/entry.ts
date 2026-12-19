@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { cleanText, fail, isoNow, json } from '../../shared/moneyOps.ts';
 import { hasAnyRole, isAdmin } from '../../shared/r5.ts';
+import { trustedMe } from '../../shared/trustedRole.ts';
 
 /**
  * Pangisha: a landlord, or a licensed agent under an active mandate, records the
@@ -8,16 +9,17 @@ import { hasAnyRole, isAdmin } from '../../shared/r5.ts';
  * the house and its owner, and is told in the same message that the signed
  * contract with the landlord is theirs alone: the government does not enforce it.
  *
- * The NIDA number is the tenant's national identity number: twenty digits, and
- * it is required before anything is recorded.
+ * No NIDA number is collected in Stage 2. It is the tenant's national identity
+ * number, entered by someone else, with no consent step or privacy notice for the
+ * tenant (PDPA s.5(c) data minimisation; triage 2026-12-18). A NIDA sent anyway
+ * is ignored, never stored.
  */
-const NIDA = /^\d{20}$/;
 const PHONE = /^(?:\+?255|0)([67]\d{8})$/;
 
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
+    const user = await trustedMe(base44).catch((e) => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return fail(401, 'SESSION_EXPIRED', 'Sign in required');
 
     const role = String((user.data && user.data.ibmt_role) || '');
@@ -50,12 +52,6 @@ async function createIntake(base44, user, role, payload) {
   }
   const phone = `0${phoneMatch[1]}`;
 
-  const nida = cleanText(payload.nida_number).replace(/[\s-]/g, '');
-  if (!NIDA.test(nida)) {
-    return fail(422, 'VALIDATION', 'The NIDA number must be twenty digits', {
-      nida_number: 'Namba ya NIDA ina tarakimu 20.',
-    });
-  }
 
   const unitId = cleanText(payload.unit_id);
   if (!unitId) return fail(422, 'VALIDATION', 'The unit is required', { unit_id: 'Chagua uniti.' });
@@ -83,7 +79,7 @@ async function createIntake(base44, user, role, payload) {
   const councilName = await councilOf(base44, unit);
 
   const duplicatePage = await base44.entities.TenantIntake
-    .filter({ unit_id: unit.id, nida_number: nida }, { sort: '-created_date', limit: 1 })
+    .filter({ unit_id: unit.id, tenant_phone: phone }, { sort: '-created_date', limit: 1 })
     .catch(() => ({ items: [] }));
   const existing = (duplicatePage.items || [])[0];
   if (existing && existing.status === 'recorded') {
@@ -101,7 +97,7 @@ async function createIntake(base44, user, role, payload) {
     ownerName,
   });
 
-  const row = await base44.entities.TenantIntake.create({
+  const row = await base44.asServiceRole.entities.TenantIntake.create({
     unit_id: unit.id,
     unit_ref: unit.unit_ref || null,
     landlord_id: unit.landlord_id,
@@ -109,7 +105,6 @@ async function createIntake(base44, user, role, payload) {
     entered_by_role: agentId ? 'agent' : 'landlord',
     tenant_name: tenantName,
     tenant_phone: phone,
-    nida_number: nida,
     rent_amount: Math.round(Number(payload.rent_amount) || 0) || null,
     start_date: cleanText(payload.start_date) || null,
     notes: cleanText(payload.notes) || null,
@@ -159,8 +154,7 @@ function intakeShape(row) {
     unit_ref: row.unit_ref || null,
     tenant_name: row.tenant_name,
     tenant_phone: row.tenant_phone,
-    nida_number: row.nida_number,
-    nida_masked: maskNida(row.nida_number),
+    nida_masked: row.nida_number ? maskNida(row.nida_number) : null,
     rent_amount: row.rent_amount || 0,
     start_date: row.start_date || null,
     status: row.status,

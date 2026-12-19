@@ -9,16 +9,17 @@ import {
   todayISO,
 } from '../../shared/moneyOps.ts';
 import { requireModule } from '../../shared/moduleGate.ts';
+import { trustedMe } from '../../shared/trustedRole.ts';
 
 /**
  * Read-only work queue for a district official: pending permits, submitted
- * ward reports, complaints and ratings awaiting moderation. Access rules
- * decide which records are visible; this only counts and lists them.
+ * ward reports, complaints and ratings awaiting moderation. The
+ * district comes from the official's granted role, never from their profile.
  */
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await trustedMe(base44);
     if (!user) return fail(401, 'SESSION_EXPIRED', 'Sign in required');
 
     const blocked = await requireModule(base44, 'events_module');
@@ -28,17 +29,18 @@ export default async function (req) {
     }
 
     const district = (user.data && user.data.district) || null;
+    if (!district && user.role !== 'admin') return fail(403, 'JURISDICTION', 'No district is assigned to this account');
     const districtQuery = district ? { district } : {};
     const today = todayISO();
 
     const [
       permitsPending, permitsApproved, wardReportsSubmitted, complaintsOpen, ratingsAwaiting,
     ] = await Promise.all([
-      base44.entities.Permit.filter({ ...districtQuery, status: { $in: ['submitted', 'in_review', 'queried'] } }, { sort: 'created_date', limit: 10 }),
-      base44.entities.Permit.filter({ ...districtQuery, status: 'approved', start_date: { $gte: today } }, { sort: 'start_date', limit: 6 }),
-      base44.entities.WardReport.filter({ ...districtQuery, review_status: 'submitted' }, { sort: 'created_date', limit: 10 }),
-      base44.entities.Complaint.filter({ ...districtQuery, status: { $in: ['open', 'in_review'] } }, { sort: 'created_date', limit: 6 }),
-      base44.entities.Rating.filter({ status: 'awaiting_confirmation' }, { sort: 'created_date', limit: 6 }),
+      base44.asServiceRole.entities.Permit.filter({ ...districtQuery, status: { $in: ['submitted', 'in_review', 'queried'] } }, { sort: 'created_date', limit: 10 }),
+      base44.asServiceRole.entities.Permit.filter({ ...districtQuery, status: 'approved', start_date: { $gte: today } }, { sort: 'start_date', limit: 6 }),
+      base44.asServiceRole.entities.WardReport.filter({ ...districtQuery, review_status: 'submitted' }, { sort: 'created_date', limit: 10 }),
+      base44.asServiceRole.entities.Complaint.filter({ ...districtQuery, status: { $in: ['open', 'in_review'] } }, { sort: 'created_date', limit: 6 }),
+      base44.asServiceRole.entities.Rating.filter({ ...districtQuery, status: 'awaiting_confirmation' }, { sort: 'created_date', limit: 6 }),
     ]);
 
     const permits = permitsPending.items || permitsPending;

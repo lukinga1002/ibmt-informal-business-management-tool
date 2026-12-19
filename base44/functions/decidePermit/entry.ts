@@ -8,6 +8,7 @@ import {
   json,
 } from '../../shared/moneyOps.ts';
 import { requireModule } from '../../shared/moduleGate.ts';
+import { trustedMe } from '../../shared/trustedRole.ts';
 
 /**
  * A district official records a permit decision. The reason is mandatory
@@ -17,7 +18,7 @@ import { requireModule } from '../../shared/moduleGate.ts';
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await trustedMe(base44);
     if (!user) return fail(401, 'SESSION_EXPIRED', 'Sign in required');
 
     const blocked = await requireModule(base44, 'permits_module');
@@ -39,15 +40,15 @@ export default async function (req) {
       return fail(422, 'VALIDATION', 'A decision reason of at least 10 characters is required', { reason: 'Write the reason for the record (at least 10 characters).' });
     }
 
-    const permit = await base44.entities.Permit.get(permitId).catch(() => null);
+    const permit = await base44.asServiceRole.entities.Permit.get(permitId).catch(() => null);
     if (!permit) return fail(404, 'NOT_FOUND', 'That permit is not visible to you');
 
     const userDistrict = (user.data && user.data.district) || null;
-    if (user.role !== 'admin' && userDistrict && permit.district && permit.district !== userDistrict) {
+    if (user.role !== 'admin' && (!userDistrict || permit.district !== userDistrict)) {
       return fail(403, 'JURISDICTION', 'The permit is outside your assigned district');
     }
 
-    const updated = await base44.entities.Permit.update(permitId, {
+    const updated = await base44.asServiceRole.entities.Permit.update(permitId, {
       status: decision,
       decided_by: user.full_name,
       decided_at: isoNow(),

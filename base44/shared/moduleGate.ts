@@ -24,6 +24,10 @@ export const MODULE_FLAGS = [
   'contributions_module',
   'property_manager_module',
   'tax_estimates_module',
+  // The public tenant join link. It asked for a NIDA number with no consent step
+  // or privacy notice (PDPA s.5(c), s.22-23; triage 2026-12-18). Do not switch it
+  // on before both exist.
+  'tenant_join_module',
 ];
 
 const SETTINGS_ENTITY = 'ModuleSettings';

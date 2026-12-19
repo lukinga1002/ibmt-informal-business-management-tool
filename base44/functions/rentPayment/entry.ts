@@ -9,6 +9,7 @@ import {
   nextSerial,
   rentRates,
 } from '../../shared/moneyOps.ts';
+import { trustedMe } from '../../shared/trustedRole.ts';
 
 /**
  * Rent payment flow.
@@ -26,7 +27,7 @@ import {
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await trustedMe(base44);
     if (!user) return fail(401, 'SESSION_EXPIRED', 'Sign in required');
 
     const payload = await req.json().catch(() => ({}));
@@ -103,9 +104,10 @@ export default async function (req) {
     const unitRef = cleanText(payload.unit_ref);
     if (!unitRef) return fail(422, 'VALIDATION', 'The unit reference is required', { unit_ref: 'Enter the unit reference.' });
 
-    const unitQuery = await base44.entities.RentalUnit.filter({ unit_ref: unitRef }, { limit: 1 });
+    const unitQuery = await base44.entities.RentalUnit.filter({ unit_ref: unitRef }, { limit: 5 });
     const unitRows = unitQuery.items || unitQuery;
-    const unit = unitRows[0];
+    // A payment never attaches to an archived duplicate.
+    const unit = unitRows.find((row) => !row.archived_at);
     if (!unit) return fail(404, 'NOT_FOUND', 'No unit with that reference is visible to you');
 
     // A payment attaches only to the caller's own tenancy. There is no fallback
@@ -132,7 +134,7 @@ export default async function (req) {
 
     const reference = await nextSerial(base44, 'RentPayment', `IBMT-RPT-${new Date().getFullYear()}-`);
 
-    const created = await base44.entities.RentPayment.create({
+    const created = await base44.asServiceRole.entities.RentPayment.create({
       reference,
       tenancy_id: tenancy.id,
       unit_id: unit.id,
