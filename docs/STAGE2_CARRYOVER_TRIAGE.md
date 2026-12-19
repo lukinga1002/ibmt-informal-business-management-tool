@@ -97,3 +97,17 @@ that the race check FAILED at `726bf02`; the retest at `b18100b` passed (see the
 The tool (`recordArchive`, admin only) refuses unless a live record with the same reference and owner remains
 and nothing binds a person or moves money through the duplicate (lease, tenancy, rent payment, listing,
 mandate, intake, viewing, payout roster, settlement, recovery exception, open registration check).
+
+**Result (2026-12-19, test app, live bundle `index-BWVKg_fI.js` from `ad59d8c`):**
+
+| Step | Who | Evidence |
+|---|---|---|
+| Read-only check of the duplicate `…2ed37a78` | Agent, signed in as the founder's admin account at `/rent/sim` | Live twin with the same reference and owner found; no blocking links; Archive enabled |
+| Reason entered | Agent | "Duplicate left by the race test at 726bf02; original 6af592dc979d72db1f13bc11 stays live" |
+| Archive pressed | Founder (admin) | Notice "Imehifadhiwa kando. Hakuna kilichofutwa." |
+| Re-check of the duplicate | Agent | Stored "Ilihifadhiwa kando: 19 Des 2026, 14:11" (EAT) with the reason above; Restore ("Rudisha") now offered |
+| Read-only check of the original `…f13bc11` | Agent | Not archived; guard refuses it: "Hakuna pacha hai: hii si nakala na haiwezi kuhifadhiwa kando." |
+
+Nothing was deleted. Server audit entries `property.archived` and `unit.archived` are written by the
+function (actor role `platform_admin`); they were not read back through the UI. Still open: a landlord-side look
+at the payout picker and unit lists showing SIM-004 once (covered by `tests/record-archive.test.mjs`).
