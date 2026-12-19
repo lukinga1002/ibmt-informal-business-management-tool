@@ -123,7 +123,8 @@ export default function TopBar({ onOpenNav }) {
         </div>
       </div>
 
-      <div className="border-t border-border px-4 py-2 sm:px-6 lg:hidden">
+      {/* Below 640 px only: from 640 px the switch sits in the bar above (found twice at 650 px). */}
+      <div className="border-t border-border px-4 py-2 sm:hidden">
         <LanguageSwitch />
       </div>
 

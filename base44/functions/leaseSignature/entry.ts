@@ -1,7 +1,7 @@
 import { leasePayoutGuard } from '../../shared/stage2Payout.ts';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { cleanText, fail, isoNow, json } from '../../shared/moneyOps.ts';
-import { LEASE_TEMPLATE_LABEL, STAMP_DUTY_PLACEHOLDER, buildLeaseTerms } from '../../shared/leaseTemplate.ts';
+import { LEASE_TEMPLATE_LABEL, STAMP_DUTY_PLACEHOLDER, buildLeaseTerms, leasePartyName } from '../../shared/leaseTemplate.ts';
 import { attemptOtp, issuanceAllowed, issueChallenge } from '../../shared/registration.ts';
 import { OTP_POLICY } from '../../shared/r7.ts';
 import { ClaimBusyError, withRecordClaim } from '../../shared/recordClaim.ts';
@@ -65,7 +65,7 @@ export default async function (req) {
     if (!user) return fail(401, 'SESSION_EXPIRED', 'Sign in required');
 
     if (action === 'claim') {
-      return await claim(base44, user, cleanText(payload.code));
+      return await claim(base44, user, cleanText(payload.code), cleanText(payload.full_name));
     }
 
     const leaseId = cleanText(payload.lease_id);
@@ -256,7 +256,7 @@ function otpRefusal(result) {
  * account is bound here, and the clauses are re-rendered with the tenant's own
  * name — nothing has been signed yet, so the document can still be completed.
  */
-async function claim(base44, user, code) {
+async function claim(base44, user, code, typedName = '') {
   if (!code) return fail(422, 'VALIDATION', 'Enter the lease code', { code: 'The code from your landlord.' });
   const found = await base44.asServiceRole.entities.Lease.filter({ claim_code: code }, { limit: 1 });
   const lease = (found.items || [])[0];
@@ -268,7 +268,17 @@ async function claim(base44, user, code) {
   // One account cannot be both parties, so the landlord cannot sign both sides.
   if (lease.landlord_id === user.id) return fail(409, 'SAME_PARTY', 'The landlord cannot claim their own lease as the tenant');
 
+  // The tenant's name as they write it, else a real account name. An account made
+  // with an email address has only the address's first part as its name.
+  const tenantName = typedName.replace(/\s+/g, ' ').trim() || leasePartyName(user);
+  if (tenantName.length < 3 || tenantName.length > 80 || /[@<>]/.test(tenantName)) {
+    return fail(422, 'NAME_REQUIRED', 'Write your full name as it should appear on the lease', {
+      full_name: 'Write your full name.',
+    });
+  }
+
   const landlord = await base44.asServiceRole.entities.User.get(lease.landlord_id).catch(() => null);
+  const unit = lease.unit_id ? await base44.asServiceRole.entities.RentalUnit.get(lease.unit_id).catch(() => null) : null;
   const previous = lease.terms || {};
   const terms = buildLeaseTerms({
     rent_amount: lease.rent_amount,
@@ -281,8 +291,8 @@ async function claim(base44, user, code) {
     unit_ref: lease.unit_ref,
     ward: lease.ward,
     mtaa: lease.mtaa || '',
-    landlord_name: landlord && landlord.full_name ? landlord.full_name : 'Mmiliki',
-    tenant_name: user.full_name || 'Mpangaji',
+    landlord_name: cleanText(unit && unit.landlord_name) || leasePartyName(landlord) || 'Mmiliki',
+    tenant_name: tenantName,
     repair_duties: previous.repair_duties,
     house_rules: previous.house_rules,
   });

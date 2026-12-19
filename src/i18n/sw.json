@@ -663,7 +663,8 @@
       "tenant_id": "mpangaji",
       "unit_id": "uniti",
       "units": "uniti",
-      "ward": "kata"
+      "ward": "kata",
+      "full_name": "jina kamili"
     },
     "TENANCY_NOT_STARTED": "Upangaji haujaanza. Sahihi zenu zimehifadhiwa. Jaribu tena, au wasiliana na msaada ikiendelea kushindikana.",
     "CONSENT_OUTDATED": "Maneno ya idhini yamebadilika. Pakia upya ukurasa, yasome, kisha jaribu tena.",
@@ -674,7 +675,8 @@
     "COUNCIL_MISMATCH": "Halmashauri uliyochagua si ya uniti hii.",
     "FEE_APPROVAL_REQUIRED": "Watu wawili lazima waidhinishe ada ya sasa ya halmashauri kwanza.",
     "ALREADY_NOMINATED": "Akaunti hii tayari imependekezwa. Idhinisha iliyo kwenye orodha.",
-    "PAYMENT_ALREADY_OPEN": "Malipo {reference} tayari yako wazi kwa upangaji huu. Ripoti matokeo yake au yaweke kama yameshindwa kabla ya kuanzisha mengine."
+    "PAYMENT_ALREADY_OPEN": "Malipo {reference} tayari yako wazi kwa upangaji huu. Ripoti matokeo yake au yaweke kama yameshindwa kabla ya kuanzisha mengine.",
+    "NAME_REQUIRED": "Andika jina lako kamili kama linavyopaswa kuonekana kwenye mkataba."
   },
   "labels": {
     "method": {
@@ -990,7 +992,9 @@
     "listBody": "Mikataba ambayo wewe ni mwenye nyumba au mpangaji.",
     "none": "Hakuna mkataba uliofunguliwa bado.",
     "legalTitle": "Ukaguzi wa kisheria",
-    "legalBody": "Maneno ya mkataba ni kiolezo cha kawaida cha awali. Yanasubiri ukaguzi wa kisheria kabla ya kutumika kama mkataba rasmi wa kisheria."
+    "legalBody": "Maneno ya mkataba ni kiolezo cha kawaida cha awali. Yanasubiri ukaguzi wa kisheria kabla ya kutumika kama mkataba rasmi wa kisheria.",
+    "fullName": "Jina lako kamili",
+    "fullNameHint": "Kama lilivyo kwenye kitambulisho chako. Litaandikwa kwenye mkataba kama mpangaji."
   },
   "payoutsPage": {
     "kicker": "Fedha",

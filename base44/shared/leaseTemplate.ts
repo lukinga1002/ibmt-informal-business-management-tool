@@ -152,3 +152,16 @@ export function dueDateOf(periodMonth, dueDay) {
   const day = Math.min(Math.max(Math.round(Number(dueDay) || 1), 1), 28);
   return `${periodMonth}-${String(day).padStart(2, '0')}`;
 }
+/**
+ * A person's name fit to print on a lease, or '' when there is none. An account
+ * made with an email address carries the address's first part as its name
+ * ("lukinga1002+ibmt-landlord"), which leases used to print as the party's name
+ * (found 2026-12-18).
+ */
+export function leasePartyName(user) {
+  const name = String((user && user.full_name) || '').replace(/\s+/g, ' ').trim();
+  if (name.length < 3 || /[@+]/.test(name)) return '';
+  const local = String((user && user.email) || '').split('@')[0].toLowerCase();
+  if (local && name.toLowerCase() === local) return '';
+  return name;
+}

@@ -236,3 +236,42 @@ test("the access history reads in one language, names the office and groups one 
   const page = read("src/components/privacy/AccessHistory.jsx");
   assert.doesNotMatch(page, /\{row\.(actor_role|purpose|record_type)\}/);
 });
+
+test("a lease names people, never the first part of their email address", async () => {
+  const { leasePartyName } = await import("../base44/shared/leaseTemplate.ts");
+  assert.equal(leasePartyName({ full_name: "lukinga1002+ibmt-tenant", email: "lukinga1002+ibmt-tenant@gmail.com" }), "");
+  assert.equal(leasePartyName({ full_name: "Asha Juma", email: "asha@example.test" }), "Asha Juma");
+  assert.equal(leasePartyName({ full_name: "asha", email: "asha@example.test" }), "");
+
+  const leaseSignature = await fn("leaseSignature");
+  const tenant = { id: "T", role: "user", full_name: "lukinga1002+ibmt-tenant", email: "lukinga1002+ibmt-tenant@gmail.com", data: { ibmt_role: "tenant" } };
+  const seed = () => world({
+    Lease: [{ id: "lease", claim_code: "abcdef1234", landlord_id: "L", unit_id: "u", unit_ref: "SIM-U", ward: "SIM ward", rent_amount: 500000, status: "draft", terms: {} }],
+    RentalUnit: [{ id: "u", landlord_name: "SIM Test Landlord" }],
+    User: [{ id: "L", full_name: "lukinga1002+ibmt-landlord", email: "lukinga1002+ibmt-landlord@gmail.com" }],
+    Tenancy: [], RoleGrant: [],
+  });
+  const refused = seed();
+  const none = await refused.call(leaseSignature, tenant, { action: "claim", code: "abcdef1234" });
+  assert.deepEqual([none.status, none.body.code], [422, "NAME_REQUIRED"]);
+  assert.equal(refused.records.Lease[0].tenant_id, undefined, "nothing is bound without a name");
+
+  const w = seed();
+  const res = await w.call(leaseSignature, tenant, { action: "claim", code: "abcdef1234", full_name: "  SIM   Test Tenant " });
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  const text = JSON.stringify(w.records.Lease[0].terms);
+  assert.match(text, /SIM Test Landlord/);
+  assert.match(text, /SIM Test Tenant/);
+  assert.doesNotMatch(text, /lukinga1002/);
+  for (const lang of ["en", "sw"]) {
+    const strings = JSON.parse(read(`src/i18n/${lang}.json`));
+    assert.ok(strings.errors.NAME_REQUIRED && strings.myLeases.fullName && strings.errors.fields.full_name, lang);
+  }
+});
+
+test("the top bar shows one language switch at every width", () => {
+  const bar = read("src/components/shell/TopBar.jsx");
+  assert.match(bar, /hidden sm:block">\s*<LanguageSwitch \/>/);
+  assert.match(bar, /sm:hidden">\s*<LanguageSwitch \/>/);
+  assert.doesNotMatch(bar, /lg:hidden">\s*<LanguageSwitch/);
+});

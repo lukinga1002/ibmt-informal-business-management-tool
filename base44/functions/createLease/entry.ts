@@ -5,6 +5,7 @@ import {
   LEASE_TEMPLATE_VERSION,
   STAMP_DUTY_PLACEHOLDER,
   buildLeaseTerms,
+  leasePartyName,
 } from '../../shared/leaseTemplate.ts';
 import { trustedMe } from '../../shared/trustedRole.ts';
 
@@ -67,8 +68,9 @@ export default async function (req) {
       unit_ref: unit.unit_ref,
       ward: unit.ward,
       mtaa: unit.mtaa || unit.street || '',
-      landlord_name: user.full_name || 'Mmiliki',
-      tenant_name: tenant && tenant.full_name ? tenant.full_name : 'Mpangaji',
+      // The name the landlord registered with (checked by the mtaa officer) comes first.
+      landlord_name: cleanText(unit.landlord_name) || leasePartyName(user) || 'Mmiliki',
+      tenant_name: leasePartyName(tenant) || 'Mpangaji',
       repair_duties: payload.repair_duties,
       house_rules: payload.house_rules,
     });

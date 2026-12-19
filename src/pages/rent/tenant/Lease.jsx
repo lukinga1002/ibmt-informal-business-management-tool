@@ -19,6 +19,7 @@ export default function TenantLease() {
   const { t, lang } = useT();
   const navigate = useNavigate();
   const [code, setCode] = useState('');
+  const [fullName, setFullName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [leases, setLeases] = useState(null);
@@ -38,7 +39,7 @@ export default function TenantLease() {
     setBusy(true);
     setError(null);
     try {
-      const data = await callFn('leaseSignature', { action: 'claim', code: code.trim() });
+      const data = await callFn('leaseSignature', { action: 'claim', code: code.trim(), full_name: fullName.trim() });
       setCode('');
       load();
       navigate(`/rent/lease/${data.lease_id}`);
@@ -72,6 +73,11 @@ export default function TenantLease() {
                 />
               )}
             </Field>
+            <Field label={t('myLeases.fullName')} required hint={t('myLeases.fullNameHint')}>
+              {(props) => (
+                <TextInput {...props} value={fullName} onChange={(event) => setFullName(event.target.value)} autoComplete="name" />
+              )}
+            </Field>
             {error && (
               <p role="alert" className="text-[12px] font-medium text-destructive">
                 {errorText(error)}
@@ -81,7 +87,7 @@ export default function TenantLease() {
               type="button"
               className="ibmt-tap w-full bg-navy font-semibold text-primary-foreground hover:bg-navy-deep"
               onClick={claim}
-              disabled={busy || code.trim().length < 4}
+              disabled={busy || code.trim().length < 4 || fullName.trim().length < 3}
             >
               {busy ? t('myLeases.opening') : t('myLeases.open')}
             </Button>
