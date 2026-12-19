@@ -69,3 +69,12 @@ screens no longer offer that button on succeeded payments. Acceptable for the si
 SIM Test Landlord, `/privacy`, SW at 375 px: the seven entries now read as one line, "Afisa wa Mtaa ·
 SIMULATION - Test Ward", "Kukagua usajili wa nyumba", "Usajili (7): IBMT-REG-2026-71091610, … na 3 zaidi".
 No raw codes or English on the screen; no officer named; no overflow. English labels are covered by tests.
+
+### Cosmetic fixes, live (2026-12-19, `11dedfc`, bundle `index-_Niy-8xl.js`)
+
+| Item | Result |
+|---|---|
+| Language switch twice at about 650 px | SIM Test Landlord, SW: one visible switch at 375, 650 and 1024 px; no sideways scroll. **PASS** |
+| Lease parties by email prefix | Tenant lease-opening form (seen at 650 px) now asks "Jina lako kamili*" with the hint "Kama lilivyo kwenye kitambulisho chako…". Landlord name comes from the checked registration. The full claim (tenant opens draft IBMT-LSE-2026-000004 and sees both names in clause 1) is covered by tests; live check still to do. Signed leases 000001-000003 keep their original wording by design. |
+| Duplicate SIM-004 in the building list | Not a code defect: a second property record left by an earlier test run and kept as evidence. Founder decision: keep, or archive it. |
+| No language switch on `/login` | Base44-hosted page; not changeable from app code. Known limit. |
