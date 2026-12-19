@@ -400,7 +400,8 @@ async function listUnits(params) {
   const { evidenceByUnit, activeTenancies } = await fetchUnitContext(page.items);
   return {
     ...pageOf(page),
-    items: page.items.map((unit) => mapUnit(unit, evidenceByUnit.get(unit.id) || [], activeTenancies)),
+    // Archived duplicates are hidden from working lists.
+    items: page.items.filter((unit) => !unit.archived_at).map((unit) => mapUnit(unit, evidenceByUnit.get(unit.id) || [], activeTenancies)),
   };
 }
 

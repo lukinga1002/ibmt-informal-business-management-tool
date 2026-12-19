@@ -49,7 +49,8 @@ export default function Pangisha() {
       : (await base44.entities.RentalUnit.filter({ landlord_id: me.id }, { sort: '-created_date', limit: 50 })).items || [];
 
     setUnits(
-      unitRows.map((row) => ({
+      // Archived duplicates are hidden from working lists.
+      unitRows.filter((row) => !row.archived_at).map((row) => ({
         unit_id: row.unit_id || row.id,
         unit_ref: row.unit_ref || row.unit_id || row.id,
         unit_name: row.unit_name || '',

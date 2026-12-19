@@ -32,7 +32,8 @@ export default async function (req) {
           owned.push(await db.Property.get(roster.property_id));
       }
       return json({
-        properties: owned.map((p) => ({
+        // Archived duplicates are not offered.
+        properties: owned.filter((p) => p && !p.archived_at).map((p) => ({
           id: p.id,
           name: p.name,
           property_ref: p.property_ref,

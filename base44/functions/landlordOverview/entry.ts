@@ -33,7 +33,7 @@ export default async function (req) {
       base44.entities.RentPayment.filter({ landlord_id: user.id, paid_at: { $gte: monthStart } }, '-paid_at', MONTH_PAYMENT_LIMIT),
     ]);
 
-    const units = asRows(unitsPage);
+    const units = asRows(unitsPage).filter((unit) => !unit.archived_at);
     const tenancies = asRows(tenanciesPage);
     const payments = asRows(paymentsPage);
 

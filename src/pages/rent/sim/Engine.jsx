@@ -16,6 +16,7 @@ import TestPanel from '@/components/sim/TestPanel';
 import AlertQueue from '@/components/sim/AlertQueue';
 import CorrectionPanel from '@/components/money/CorrectionPanel';
 import ApprovalPanel from '@/components/money/ApprovalPanel';
+import ArchivePanel from '@/components/sim/ArchivePanel';
 
 /**
  * Simulation workspace for stages 2 and 3. No provider is connected: this
@@ -110,6 +111,7 @@ export default function MoneyEngine() {
 
         <AlertQueue state={alerts} onCleared={alerts.reload} />
         <TestPanel state={tests} />
+        <ArchivePanel />
       </div>
     </div>
   );

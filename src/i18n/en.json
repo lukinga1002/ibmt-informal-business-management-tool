@@ -664,7 +664,8 @@
       "unit_id": "unit",
       "units": "units",
       "ward": "ward",
-      "full_name": "full name"
+      "full_name": "full name",
+      "property_id": "property record"
     },
     "TENANCY_NOT_STARTED": "The tenancy could not be started. Your signatures are saved. Try again, or contact support if it keeps failing.",
     "CONSENT_OUTDATED": "The consent wording has changed. Reload the page, read it, then try again.",
@@ -676,7 +677,11 @@
     "FEE_APPROVAL_REQUIRED": "Two people must approve the current council fee first.",
     "ALREADY_NOMINATED": "This account is already nominated. Approve the entry in the list.",
     "PAYMENT_ALREADY_OPEN": "Payment {reference} is already open for this tenancy. Report its result or mark it failed before starting another.",
-    "NAME_REQUIRED": "Write your full name as it should appear on the lease."
+    "NAME_REQUIRED": "Write your full name as it should appear on the lease.",
+    "ALREADY_ARCHIVED": "This record is already archived.",
+    "NOT_ARCHIVED": "This record is not archived.",
+    "NOT_A_DUPLICATE": "Only a duplicate can be archived: no other live record has this reference and owner.",
+    "RECORD_IN_USE": "Other records still point at this one, so it cannot be archived."
   },
   "labels": {
     "method": {

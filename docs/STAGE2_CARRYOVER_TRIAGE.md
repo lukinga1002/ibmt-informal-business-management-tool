@@ -78,3 +78,22 @@ No raw codes or English on the screen; no officer named; no overflow. English la
 | Lease parties by email prefix | Tenant lease-opening form (seen at 650 px) now asks "Jina lako kamili*" with the hint "Kama lilivyo kwenye kitambulisho chako…". Landlord name comes from the checked registration. The full claim (tenant opens draft IBMT-LSE-2026-000004 and sees both names in clause 1) is covered by tests; live check still to do. Signed leases 000001-000003 keep their original wording by design. |
 | Duplicate SIM-004 in the building list | Not a code defect: a second property record left by an earlier test run and kept as evidence. Founder decision: keep, or archive it. |
 | No language switch on `/login` | Base44-hosted page; not changeable from app code. Known limit. |
+
+### Duplicate SIM-004: evidence recorded before archiving (2026-12-19)
+
+Founder decision (2026-12-19): archive the duplicate. Archiving hides it from working lists; nothing is
+deleted, the audit log records who and why, and Restore undoes it. Recorded here first, from the race-test
+read-back at `726bf02` (SIM Test Landlord, 2026-11-12):
+
+| Record | Property id | Unit id | Unit ref | Unit created (UTC) | Outcome |
+|---|---|---|---|---|---|
+| Original | `6af592dc979d72db1f13bc11` | `6af592dc1e927120c0eaba9b` | IBMT-UNIT-2026-94777020 | 2026-11-12 10:20:12.746 | Stays live |
+| Duplicate | `6af592dcd2cc16bb2ed37a78` | `6af592dc122c797c01e22d58` | IBMT-UNIT-2026-94777020 | 2026-11-12 10:20:12.842 | To archive |
+
+Both: name "SIM-004", reference `SIM-PROP-reg-sim004-mwdecowy-race`, unit "SIM-004-A", rent 180,000 TZS,
+status registered, unverified, owner `6af552eac386ecee59489547` (SIM Test Landlord). This pair is the evidence
+that the race check FAILED at `726bf02`; the retest at `b18100b` passed (see the race row above).
+
+The tool (`recordArchive`, admin only) refuses unless a live record with the same reference and owner remains
+and nothing binds a person or moves money through the duplicate (lease, tenancy, rent payment, listing,
+mandate, intake, viewing, payout roster, settlement, recovery exception, open registration check).

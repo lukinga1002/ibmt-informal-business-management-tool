@@ -61,6 +61,31 @@
     "notes": {
       "type": "string"
     },
+    "archived_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When an admin archived this record as a duplicate. Archived records are hidden from working lists, never deleted, and can be restored. Written only by the recordArchive function.",
+      "rls": {
+        "create": false,
+        "update": false
+      }
+    },
+    "archived_by": {
+      "type": "string",
+      "description": "User id of the admin who archived it. Written only by the recordArchive function.",
+      "rls": {
+        "create": false,
+        "update": false
+      }
+    },
+    "archived_reason": {
+      "type": "string",
+      "description": "Why it was archived. Written only by the recordArchive function.",
+      "rls": {
+        "create": false,
+        "update": false
+      }
+    },
     "registration_lock": {
       "type": "string",
       "description": "Token of the registration request currently adding units to this property. Null when free. Written only by the landlordRegister function.",

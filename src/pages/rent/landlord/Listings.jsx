@@ -23,7 +23,7 @@ export default function LandlordListings() {
   const load = useCallback(async () => {
     try {
       const unitPage = await base44.entities.RentalUnit.filter({ verification_status: 'verified' }, { sort: '-created_date', limit: 50 });
-      setUnits(unitPage.items || []);
+      setUnits((unitPage.items || []).filter((unit) => !unit.archived_at));
       const data = await callFn('listingBoard', { action: 'mine' });
       setRows(data.rows || []);
     } catch (err) {

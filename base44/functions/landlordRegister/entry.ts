@@ -125,7 +125,8 @@ export default async function (req) {
     // A retry carries the same key. The service role looks across owners so a
     // key can never be reused against someone else's property.
     const svc = base44.asServiceRole.entities;
-    const keyed = async () => asRows(await svc.Property.filter({ property_ref: propertyRef }, 'created_date', 10)).sort(earliestFirst);
+    // An archived duplicate never takes new units.
+    const keyed = async () => asRows(await svc.Property.filter({ property_ref: propertyRef }, 'created_date', 10)).filter((p) => !p.archived_at).sort(earliestFirst);
     const conflict = (found) => {
       if (found.landlord_id !== user.id) return fail(409, 'KEY_CONFLICT', 'Reload the page and submit the form again');
       if (found.council_id !== councilId || found.address !== address) {

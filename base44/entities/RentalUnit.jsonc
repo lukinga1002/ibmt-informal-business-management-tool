@@ -234,6 +234,31 @@
         }
       }
     },
+    "archived_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When an admin archived this record as a duplicate. Archived records are hidden from working lists, never deleted, and can be restored. Written only by the recordArchive function.",
+      "rls": {
+        "create": false,
+        "update": false
+      }
+    },
+    "archived_by": {
+      "type": "string",
+      "description": "User id of the admin who archived it. Written only by the recordArchive function.",
+      "rls": {
+        "create": false,
+        "update": false
+      }
+    },
+    "archived_reason": {
+      "type": "string",
+      "description": "Why it was archived. Written only by the recordArchive function.",
+      "rls": {
+        "create": false,
+        "update": false
+      }
+    },
     "version": {
       "type": "number",
       "description": "Registration-state version incremented by the backend on every change"

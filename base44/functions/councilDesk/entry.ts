@@ -133,8 +133,9 @@ async function buildings(base44, council) {
     base44.asServiceRole.entities.Consent.filter({ purpose: 'council_sharing' }, { sort: '-created_date', limit: 1000 }).catch(() => ({ items: [] })),
   ]);
 
-  const properties = (propertyPage.items || []).filter((row) => row.council_id === council.id || !row.council_id);
-  const units = unitPage.items || [];
+  // Archived duplicates are not part of the register.
+  const properties = (propertyPage.items || []).filter((row) => (row.council_id === council.id || !row.council_id) && !row.archived_at);
+  const units = (unitPage.items || []).filter((unit) => !unit.archived_at);
   // Only the latest choice counts: a later withdrawal overrides an earlier grant.
   const consenting = new Set(
     Object.values(latestBySubject(consentPage.items || []))

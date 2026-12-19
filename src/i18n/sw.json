@@ -664,7 +664,8 @@
       "unit_id": "uniti",
       "units": "uniti",
       "ward": "kata",
-      "full_name": "jina kamili"
+      "full_name": "jina kamili",
+      "property_id": "kumbukumbu ya jengo"
     },
     "TENANCY_NOT_STARTED": "Upangaji haujaanza. Sahihi zenu zimehifadhiwa. Jaribu tena, au wasiliana na msaada ikiendelea kushindikana.",
     "CONSENT_OUTDATED": "Maneno ya idhini yamebadilika. Pakia upya ukurasa, yasome, kisha jaribu tena.",
@@ -676,7 +677,11 @@
     "FEE_APPROVAL_REQUIRED": "Watu wawili lazima waidhinishe ada ya sasa ya halmashauri kwanza.",
     "ALREADY_NOMINATED": "Akaunti hii tayari imependekezwa. Idhinisha iliyo kwenye orodha.",
     "PAYMENT_ALREADY_OPEN": "Malipo {reference} tayari yako wazi kwa upangaji huu. Ripoti matokeo yake au yaweke kama yameshindwa kabla ya kuanzisha mengine.",
-    "NAME_REQUIRED": "Andika jina lako kamili kama linavyopaswa kuonekana kwenye mkataba."
+    "NAME_REQUIRED": "Andika jina lako kamili kama linavyopaswa kuonekana kwenye mkataba.",
+    "ALREADY_ARCHIVED": "Kumbukumbu hii tayari imehifadhiwa kando.",
+    "NOT_ARCHIVED": "Kumbukumbu hii haijahifadhiwa kando.",
+    "NOT_A_DUPLICATE": "Nakala iliyojirudia pekee ndiyo inaweza kuhifadhiwa kando: hakuna kumbukumbu nyingine hai yenye namba na mmiliki huyu.",
+    "RECORD_IN_USE": "Kumbukumbu nyingine bado zinaelekeza kwenye hii, kwa hiyo haiwezi kuhifadhiwa kando."
   },
   "labels": {
     "method": {

@@ -104,9 +104,10 @@ export default async function (req) {
     const unitRef = cleanText(payload.unit_ref);
     if (!unitRef) return fail(422, 'VALIDATION', 'The unit reference is required', { unit_ref: 'Enter the unit reference.' });
 
-    const unitQuery = await base44.entities.RentalUnit.filter({ unit_ref: unitRef }, { limit: 1 });
+    const unitQuery = await base44.entities.RentalUnit.filter({ unit_ref: unitRef }, { limit: 5 });
     const unitRows = unitQuery.items || unitQuery;
-    const unit = unitRows[0];
+    // A payment never attaches to an archived duplicate.
+    const unit = unitRows.find((row) => !row.archived_at);
     if (!unit) return fail(404, 'NOT_FOUND', 'No unit with that reference is visible to you');
 
     // A payment attaches only to the caller's own tenancy. There is no fallback

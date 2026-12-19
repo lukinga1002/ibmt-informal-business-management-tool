@@ -29,7 +29,7 @@ export default function LandlordMandates() {
 
   const load = useCallback(async () => {
     const unitPage = await base44.entities.RentalUnit.filter({}, { sort: '-created_date', limit: 50 }).catch(() => ({ items: [] }));
-    const list = unitPage.items || [];
+    const list = (unitPage.items || []).filter((unit) => !unit.archived_at);
     setUnits(list);
     setForm((prev) => ({ ...prev, unit_id: prev.unit_id || (list[0] ? list[0].id : '') }));
     try {
