@@ -131,14 +131,14 @@ approve, save and submit button, and entered every code. Details are in the file
 | Carried-over findings B1–B4, S1, S2 | `8ad3694`, `7bebe44` | `carryover-fixes` | B1, B2, B4, S2 live (CARRYOVER_TRIAGE) | **PASS**; B3 and S1 tests only |
 | Duplicate SIM-004 left by the race test | `ad59d8c` | `record-archive` (6) | Archived by the founder as admin; shown once to the landlord (CARRYOVER_TRIAGE) | **PASS** |
 | Tests, lint and build on the final commit | — | see PR description | — | see PR description |
-| Phone and desktop checks on the final commit | — | `payout-mobile-layout` | Landlord (15 screens), tenant (12) and ward officer (6) × EN/SW × 375/1440 px, all clean (section 9) | **PASS** for landlord, tenant and ward officer; admin screens not re-run on this commit |
+| Phone and desktop checks on the final commit | — | `payout-mobile-layout` | Landlord (15 screens), tenant (12), ward officer (6) and admin (6) × EN/SW × 375/1440 px, all clean (section 9) | **PASS** |
 | Independent review of the exact version | — | — | — | **OPEN** |
 
 ### Spec B
 
 | Requirement | Code | Tests | Live evidence | Status |
 |---|---|---|---|---|
-| EN screens English only, SW screens Swahili only | `50fab07`, `cd3cd1b`, `3d03a92`, `dbea4e2` | `i18n` scanner, budget 0 under `RELEASE_GATE`; `server-text` | 16 landlord screens, 0 leaks in each language (I18N_REVIEW 12-16); later screens checked by role | **PASS** for screens; text that the server writes into alerts on the admin page is partly English (JOURNEY 12-16) |
+| EN screens English only, SW screens Swahili only | `50fab07`, `cd3cd1b`, `3d03a92`, `dbea4e2` | `i18n` scanner, budget 0 under `RELEASE_GATE`; `server-text` | 16 landlord screens, 0 leaks in each language (I18N_REVIEW 12-16); later screens checked by role | **PASS**. The December note about English server text on the admin page does not reproduce on the final build (section 9) |
 | Error codes translated | `50fab07` | every backend error code has a message in both languages | SW error messages seen live (e.g. `PAYMENT_ALREADY_OPEN`) | **PASS** |
 | Language remembered across reloads | `5f79f41` | `i18n-documents` | Grant in EN, withdrawal in SW, persisted after reload | **PASS** |
 | Consent wording versioned; acceptance language recorded | `3d03a92`, `0a7e3b6` | consent rows appended with their language, never edited; no browser writes | Versions `stage2-payments-2`, `stage2-withdrawal-1` used live | **PASS** in data. Stored language **not shown on any screen**, so it was not read back live |
@@ -150,9 +150,9 @@ approve, save and submit button, and entered every code. Details are in the file
 
 **Engineering, still to run:**
 
-1. A complete EN journey at 375 px, from registration to settlement.
-2. Phone and desktop checks on the final code for the admin screens. The landlord, tenant and
-   ward-officer screens are done (section 9).
+1. A complete EN journey at 375 px, from registration to settlement. Every screen of all four roles
+   is checked in EN at 375 px (section 9), but the journey's actions have not been run in EN.
+2. ~~Phone and desktop checks on the final code~~: done for all four roles (section 9).
 3. Independent review of the exact commit. After that, any fixes, then the gates again.
 
 **Founder, partner or lawyer decisions (not code):**
@@ -314,4 +314,30 @@ The header shows the jurisdiction from the server grant in both languages: "Eneo
 Each opening of the queue is a logged read (S2), so these checks added access-log entries that the
 landlord sees under "who opened my records". That is intended.
 
-**Not covered:** admin screens on this exact build; the full EN journey.
+### Platform admin (2026-12-21, same build)
+
+**Account:** the founder's admin account, signed in by the founder. Read-only, same method. Nothing
+was pressed apart from the language switch.
+
+**Screens (6):**
+- the simulation page `/rent/sim` (about 900 text items: payments, ledger, settlements, bills,
+  alerts, terms, the archive panel);
+- the roles page;
+- leases, and lease IBMT-LSE-2026-000003;
+- the privacy centre and the data-rights page.
+
+| Language and width | Sideways scrolling | Wrong-language text | "Not permitted" |
+|---|---|---|---|
+| SW, 375 × 812 | 0 of 6 | 0 (one hit, see below) | 0 |
+| EN, 375 × 812 | 0 of 6 | 0 | 0 |
+| EN, 1440 × 900 | 0 of 6 | 0 | 0 |
+| SW, 1440 × 900 | 0 of 6 | 0 (same hit) | 0 |
+
+**The one hit** was "QA: reversal of a fictional settled payment". It is in the ledger's "Sababu"
+(reason) column: a reason an admin typed for a November test reversal, kept as written by design.
+
+**A broader English-word check** on `/rent/sim` in SW (common function words plus "alert", "held",
+"check", "test", "failed" and similar) found **0** English text items. The December note that alert
+details and self-test names were English on this page does not reproduce on this build.
+
+**Not covered:** the full EN journey (section 6, item 1).
