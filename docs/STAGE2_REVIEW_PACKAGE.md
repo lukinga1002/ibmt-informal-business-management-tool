@@ -131,7 +131,7 @@ approve, save and submit button, and entered every code. Details are in the file
 | Carried-over findings B1–B4, S1, S2 | `8ad3694`, `7bebe44` | `carryover-fixes` | B1, B2, B4, S2 live (CARRYOVER_TRIAGE) | **PASS**; B3 and S1 tests only |
 | Duplicate SIM-004 left by the race test | `ad59d8c` | `record-archive` (6) | Archived by the founder as admin; shown once to the landlord (CARRYOVER_TRIAGE) | **PASS** |
 | Tests, lint and build on the final commit | — | see PR description | — | see PR description |
-| Phone and desktop checks on the final commit | — | `payout-mobile-layout` | Landlord, 15 screens × EN/SW × 375/1440 px, all clean (section 9) | **PASS** for the landlord; tenant, official and admin screens not re-run on this commit |
+| Phone and desktop checks on the final commit | — | `payout-mobile-layout` | Landlord (15 screens) and tenant (12 screens) × EN/SW × 375/1440 px, all clean (section 9) | **PASS** for landlord and tenant; official and admin screens not re-run on this commit |
 | Independent review of the exact version | — | — | — | **OPEN** |
 
 ### Spec B
@@ -151,8 +151,8 @@ approve, save and submit button, and entered every code. Details are in the file
 **Engineering, still to run:**
 
 1. A complete EN journey at 375 px, from registration to settlement.
-2. Phone and desktop checks on the final code for the tenant, official and admin screens. The
-   landlord screens are done (section 9).
+2. Phone and desktop checks on the final code for the official and admin screens. The landlord
+   and tenant screens are done (section 9).
 3. Independent review of the exact commit. After that, any fixes, then the gates again.
 
 **Founder, partner or lawyer decisions (not code):**
@@ -267,4 +267,26 @@ need the PDPC or a Tanzanian data-protection lawyer.
 - One `429` from the host during about 60 page opens in quick succession. This is the host read
   limit in section 7. The page then loaded normally.
 
-**Not covered:** tenant, official and admin screens on this exact build; the full EN journey.
+### Tenant (2026-12-21, same build)
+
+**Account:** SIM Test Tenant ("Mpangaji"), signed in by the founder. Read-only, same method.
+
+**Screens (12):**
+- Tenant module, 6 screens: `/rent/tenant`, `find`, `lease`, `pay`, `register` and `cases`. The
+  module is parked, so most show "Huduma hii haipatikani kwa sasa" / "not available", as intended.
+- My leases.
+- The tenant's three leases: IBMT-LSE-2026-000001, -000002 and -000003. Each was confirmed to show
+  its own reference.
+- The privacy centre and the data-rights page.
+
+| Language and width | Sideways scrolling | Wrong-language text | "Not permitted" |
+|---|---|---|---|
+| SW, 375 × 812 | 0 of 12 | 0 | 0 |
+| EN, 375 × 812 | 0 of 12 | 0 | 0 |
+| EN, 1440 × 900 | 0 of 12 | 0 | 0 |
+| SW, 1440 × 900 | 0 of 12 | 0 | 0 |
+
+The stored lease clauses carry their own `lang` and are kept as signed. They were left out of the
+language test on purpose (section 5, Spec B).
+
+**Not covered:** official and admin screens on this exact build; the full EN journey.
