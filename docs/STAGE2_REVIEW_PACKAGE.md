@@ -131,7 +131,7 @@ approve, save and submit button, and entered every code. Details are in the file
 | Carried-over findings B1–B4, S1, S2 | `8ad3694`, `7bebe44` | `carryover-fixes` | B1, B2, B4, S2 live (CARRYOVER_TRIAGE) | **PASS**; B3 and S1 tests only |
 | Duplicate SIM-004 left by the race test | `ad59d8c` | `record-archive` (6) | Archived by the founder as admin; shown once to the landlord (CARRYOVER_TRIAGE) | **PASS** |
 | Tests, lint and build on the final commit | — | see PR description | — | see PR description |
-| Phone and desktop checks on the final commit | — | `payout-mobile-layout` | Needs a sign-in; see PR description | **OPEN** until run |
+| Phone and desktop checks on the final commit | — | `payout-mobile-layout` | Landlord, 15 screens × EN/SW × 375/1440 px, all clean (section 9) | **PASS** for the landlord; tenant, official and admin screens not re-run on this commit |
 | Independent review of the exact version | — | — | — | **OPEN** |
 
 ### Spec B
@@ -142,7 +142,7 @@ approve, save and submit button, and entered every code. Details are in the file
 | Error codes translated | `50fab07` | every backend error code has a message in both languages | SW error messages seen live (e.g. `PAYMENT_ALREADY_OPEN`) | **PASS** |
 | Language remembered across reloads | `5f79f41` | `i18n-documents` | Grant in EN, withdrawal in SW, persisted after reload | **PASS** |
 | Consent wording versioned; acceptance language recorded | `3d03a92`, `0a7e3b6` | consent rows appended with their language, never edited; no browser writes | Versions `stage2-payments-2`, `stage2-withdrawal-1` used live | **PASS** in data. Stored language **not shown on any screen**, so it was not read back live |
-| Both languages tested, including on mobile | — | — | SW at 375 px throughout; EN at 375 px only for the public pages and a few screens | **OPEN** (same as the EN journey above) |
+| Both languages tested, including on mobile | — | — | SW at 375 px throughout the journey; on the final code, all 15 landlord screens in EN and SW at 375 and 1440 px (section 9) | **PASS** for screens; the full EN journey at 375 px is still **OPEN** |
 | Native Swahili review | — | — | `docs/i18n/sw-review.csv`, 1,508 strings, 287 marked legal or money first | **OPEN** |
 | Signed leases and accepted consents keep their wording | `11dedfc` and earlier | lease clauses render from the stored lease; consent rows append-only | Lease 000003 kept `lease-2026.1-draft` clauses after the template changed (JOURNEY 12-18) | **PASS** |
 
@@ -151,7 +151,8 @@ approve, save and submit button, and entered every code. Details are in the file
 **Engineering, still to run:**
 
 1. A complete EN journey at 375 px, from registration to settlement.
-2. Phone (375 px) and desktop checks on the final commit, in both languages.
+2. Phone and desktop checks on the final code for the tenant, official and admin screens. The
+   landlord screens are done (section 9).
 3. Independent review of the exact commit. After that, any fixes, then the gates again.
 
 **Founder, partner or lawyer decisions (not code):**
@@ -232,3 +233,38 @@ approve, save and submit button, and entered every code. Details are in the file
 
 This is engineering guidance, not legal advice. Items 4–11 and the retention and transfer questions
 need the PDPC or a Tanzanian data-protection lawyer.
+
+## 9. Live check on the final code (2026-12-21)
+
+**Setup:**
+- Test app, bundle `index-BWVKg_fI.js`, built from `ad59d8c`. Every later commit changes `docs/` only.
+- Account: SIM Test Landlord, signed in by the founder. Read-only: nothing was saved or submitted.
+- Viewport emulation in the built-in browser.
+
+**Method:**
+- Each screen was opened inside the app and checked once loading had finished.
+- Sideways scrolling: the page width compared with the window width.
+- Wrong language: every visible text item tested for common words of the language **not** selected.
+  - Skipped: form inputs, signed-document text marked with its own `lang`, and synthetic record values
+    (addresses, references, emails).
+
+**Screens (15):**
+- landlord home, portfolio, tenancies, money, leases, new lease, tax, mandates, listings, cases;
+- payouts, register, Pangisha, migrate and the privacy centre.
+
+| Language and width | Sideways scrolling | Wrong-language text | "Not permitted" |
+|---|---|---|---|
+| SW, 375 × 812 | 0 of 15 | 0 (one hit, "consent-2026.1", is a version label by design) | 0 |
+| EN, 375 × 812 | 0 of 15 | 0 | 0 |
+| EN, 1440 × 900 | 0 of 15 | 0 | 0 |
+| SW, 1440 × 900 | 0 of 15 | 0 (same version label) | 0 |
+
+**Language choice after a reload:**
+- Switched to EN and reloaded: `<html lang="en">`, English tab title and English page.
+- Switched back to SW and reloaded: `sw`, Swahili title and page.
+
+**Observed:**
+- One `429` from the host during about 60 page opens in quick succession. This is the host read
+  limit in section 7. The page then loaded normally.
+
+**Not covered:** tenant, official and admin screens on this exact build; the full EN journey.
