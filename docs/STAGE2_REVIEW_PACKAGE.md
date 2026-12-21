@@ -1,0 +1,234 @@
+# Stage 2 simulation: review package (PR #3)
+
+Prepared 2026-12-21 for the independent reviewer. It covers Spec A (release blockers) and Spec B
+(language). **Status: not ready to merge.** The open blockers are listed in section 6. Nothing here
+has been merged, published to the live address, or run with real money. Real payment providers stay
+disconnected.
+
+The exact commit under review, and the test, lint and build results on that commit, are in the PR
+description. This file cannot name its own commit.
+
+## 1. What the release is
+
+A **simulation-only** Stage 2 for IBMT Rent. Every screen is labelled "Simulation / Majaribio", the
+data is synthetic, and the "partner" is a mock. Main parts:
+
+- Payout accounts per property. Every verified owner approves with a one-time code. A new account
+  waits through a cooling-off period, and a server-held name check runs.
+- Mock partner callbacks: signature check, status query, idempotent credit, append-only double-entry
+  ledger.
+- Landlord shares held at a mobile-wallet limit, or after consent is withdrawn. They are released
+  only to an eligible account, once each.
+- Council fee settlement, daily SIM- bills, a monthly invoice and three-way reconciliation.
+- Reversals are recorded. A reversal after payout opens an unrecovered-payout exception; nothing is
+  deducted.
+- Privileged roles come only from an admin-granted `RoleGrant`, and screens take their role from the
+  server (`whoami`).
+- Every release screen in single-language EN or SW, with consent text versioned and the acceptance
+  language recorded.
+
+Stage 3 (tax split) stays off. Councils default to `rent_stage: "record"` (Stage 1). Stage 2 applies
+only where an admin sets a council to `partner`.
+
+## 2. Deployment steps (test app first; production only after section 6 is clear)
+
+Done for each build on the separate private test app (`…f75963`). Production (`…f356be2b`) was last
+deployed 2026-11-11 and has **not** been changed by this work.
+
+1. Check out the exact reviewed commit in a clean clone. Run `npm ci`.
+2. Run the gates: `RELEASE_GATE=1 node --test tests/*.test.mjs`, `npx eslint .` and `npm run build`.
+   All must pass, with none skipped.
+3. Check the build targets the intended app: `grep -rl <other app id> dist` must find nothing.
+4. Deploy: `npx base44 deploy -y --build --app-id <target app id>`. This syncs entities (schemas and
+   access rules), 49 functions and the site.
+   - Check for `exit=0` and that every function is listed.
+   - A deploy that loses the network part-way leaves entities synced but some functions old. Run it
+     again until it completes (seen once on 2026-12-18).
+5. **Role migration, straight after the deploy** (section 3). Until it is done, officials and other
+   privileged users see "not permitted". This fails closed.
+6. Leave every council at `rent_stage: "record"` unless a pilot is approved. Keep
+   `tenant_join_module` off (it collects NIDA with no consent step).
+7. Smoke checks, signed in as each role:
+   - The landlord home and payouts load.
+   - An official sees their own council's queue only.
+   - The public certificate check works.
+   - The language switch persists after a reload.
+   - Nothing scrolls sideways at 375 px.
+
+**New in this release, by type:**
+
+- **Entities, new:** CouncilFeeApproval, CouncilSettlementTerms, RoleGrant, SimCouncilBill,
+  SimCouncilInvoice, SimRecoveryException, SimSettlement and SimSettlementAdjustment.
+- **Entities, changed:** about 40, mostly access rules. Server-only fields are marked
+  `rls: {create:false, update:false}`. Property and RentalUnit gain `archived_at`, `archived_by` and
+  `archived_reason`.
+- **Functions, new:** councilSettlementTerms, recordArchive, registrationQueue, roleGrant,
+  stage2Council, stage2Payout and whoami.
+- **Secrets:** none. No function reads an environment variable. The mock partner signs with an
+  in-app synthetic key.
+
+## 3. Role migration
+
+Before this release, functions trusted `user.data.ibmt_role`, which a user can rewrite themselves.
+The hosted test found this was CRITICAL (`734d6fd`). The fix is that a privileged role now comes
+only from an active `RoleGrant`:
+
+- Who needs one: council_official, mtaa_officer, the district, regional and TRA roles,
+  ward_reporter, agent, operator and super_admin.
+- Landlord, tenant and consumer stay self-service.
+
+The migration is never automatic:
+
+1. An admin opens the roles screen on `/rent/sim` and runs "old profile roles". This is a dry run
+   (`roleGrant migrateProfiles`) that lists every profile claiming a privileged role without a grant.
+2. The admin checks each person against an offline record, such as the council's letter. They then
+   grant only the users they name, with a reason. Each grant writes an audit entry.
+3. Anyone not granted keeps self-service access only.
+
+On the test app, two officials were migrated (one per test council). The admin's own account is
+`admin` on the platform and needs no grant.
+
+**Known limit:** one admin can grant a role. A second approver is not built. That is acceptable for
+the test app only.
+
+## 4. Rollback plan
+
+- **Site and functions:** redeploy the previous reviewed commit with the same command. Functions and
+  the site are replaced as a whole.
+- **Entities:** new fields and entities are additive. Old code ignores them, and nothing is dropped
+  on rollback.
+  - The tightened access rules go back to the old ones on redeploy. That reopens the direct-write
+    paths closed here. So **do not roll production back past `734d6fd`** (self-assigned roles)
+    without taking the app private first.
+- **Data written by the new code stays** after a rollback: RoleGrant rows, Sim* records, archived
+  flags and consent rows. It is synthetic on the test app.
+  - On production, Stage 2 writes nothing while councils stay on `record`.
+  - An archived property can be restored with "Rudisha" (Restore) before rolling back. Rolling back
+    without restoring would show both copies again.
+- **Undo a single admin action:** each of these can be undone and is audited: Restore for an archive,
+  revoke for a role grant, a new revision for council terms.
+- **Rehearsal:** done on the test app by redeploying earlier commits several times during
+  2026-11-11 to 2026-12-19. Not rehearsed on production.
+
+## 5. Evidence matrix
+
+"Tests" means `RELEASE_GATE=1 node --test`; each regression test failed on the code before its fix.
+"Live" means the test app in the built-in browser. The founder signed in and pressed every sign,
+approve, save and submit button, and entered every code. Details are in the files named.
+
+### Spec A
+
+| Requirement | Code | Tests | Live evidence | Status |
+|---|---|---|---|---|
+| No admin signs for another party | `df9a8f9` | `stage2-release-blockers`: admin can neither request a code nor sign | Landlord screen has no control to sign for the tenant; each party signed in their own account (JOURNEY 12-16, 12-18) | **PASS** |
+| Tenant reaches signing without editing profile roles | `df9a8f9` | claiming gives a role-less profile the tenant role; never overwrites a role | Tenant with no tenant role opened and signed IBMT-LSE-2026-000002 (JOURNEY 12-16) | **PASS** |
+| Screen permissions from the server-trusted role and jurisdiction | `734d6fd`, `da664f1`, `adb985c` | `whoami` returns only the trusted role; screens never read the profile role; self-made official 403 | Self-made official 403; landlord on the officer page "not permitted"; official 2 sees only their ward's queue; no "not permitted" flash while loading (JOURNEY 12-18) | **PASS** |
+| Full journey, registration to settlement, **SW at 375 px** | many | journey tests | SIM-009: register, certificate 01004, lease 000003, payout account, name review, tenant sign, payment 000013, settlement and ledger, all at 375 px in SW (JOURNEY 12-18) | **PASS** |
+| Full journey, registration to settlement, **EN at 375 px** | same | same | EN checked screen by screen at desktop width (I18N_REVIEW, 12-16). **No complete EN run at 375 px.** | **OPEN** |
+| Bank release and consent restore | `6b69ec7`, consent-renewal fixes | `stage2-consent-renewal` | SIM-002, two owners: release refused until both consent; five simultaneous releases gave 2 for 2 holds, then 0 (JOURNEY 12-16) | **PASS** |
+| Unrecovered reversals recorded and reconciled as exceptions | `dbea4e2` | reversal after payout opens one exception; held share cancels instead; nothing can mark one resolved | One exception, TZS 475,000, for payment 000004; second press 0; reconcile: open exceptions = ledger receivable (JOURNEY 12-16) | **PASS** |
+| Conservative withdrawal behaviour kept | `6b69ec7` | late callback held; holds stay held; release 409 | Withdrawal then late callback held with an alert; release refused (PR round 3) | **PASS** (policy question in CONSENT_WITHDRAWAL_POLICY stays open) |
+| Carried-over findings B1–B4, S1, S2 | `8ad3694`, `7bebe44` | `carryover-fixes` | B1, B2, B4, S2 live (CARRYOVER_TRIAGE) | **PASS**; B3 and S1 tests only |
+| Duplicate SIM-004 left by the race test | `ad59d8c` | `record-archive` (6) | Archived by the founder as admin; shown once to the landlord (CARRYOVER_TRIAGE) | **PASS** |
+| Tests, lint and build on the final commit | — | see PR description | — | see PR description |
+| Phone and desktop checks on the final commit | — | `payout-mobile-layout` | Needs a sign-in; see PR description | **OPEN** until run |
+| Independent review of the exact version | — | — | — | **OPEN** |
+
+### Spec B
+
+| Requirement | Code | Tests | Live evidence | Status |
+|---|---|---|---|---|
+| EN screens English only, SW screens Swahili only | `50fab07`, `cd3cd1b`, `3d03a92`, `dbea4e2` | `i18n` scanner, budget 0 under `RELEASE_GATE`; `server-text` | 16 landlord screens, 0 leaks in each language (I18N_REVIEW 12-16); later screens checked by role | **PASS** for screens; text that the server writes into alerts on the admin page is partly English (JOURNEY 12-16) |
+| Error codes translated | `50fab07` | every backend error code has a message in both languages | SW error messages seen live (e.g. `PAYMENT_ALREADY_OPEN`) | **PASS** |
+| Language remembered across reloads | `5f79f41` | `i18n-documents` | Grant in EN, withdrawal in SW, persisted after reload | **PASS** |
+| Consent wording versioned; acceptance language recorded | `3d03a92`, `0a7e3b6` | consent rows appended with their language, never edited; no browser writes | Versions `stage2-payments-2`, `stage2-withdrawal-1` used live | **PASS** in data. Stored language **not shown on any screen**, so it was not read back live |
+| Both languages tested, including on mobile | — | — | SW at 375 px throughout; EN at 375 px only for the public pages and a few screens | **OPEN** (same as the EN journey above) |
+| Native Swahili review | — | — | `docs/i18n/sw-review.csv`, 1,508 strings, 287 marked legal or money first | **OPEN** |
+| Signed leases and accepted consents keep their wording | `11dedfc` and earlier | lease clauses render from the stored lease; consent rows append-only | Lease 000003 kept `lease-2026.1-draft` clauses after the template changed (JOURNEY 12-18) | **PASS** |
+
+## 6. Blocker report: what stops a merge today
+
+**Engineering, still to run:**
+
+1. A complete EN journey at 375 px, from registration to settlement.
+2. Phone (375 px) and desktop checks on the final commit, in both languages.
+3. Independent review of the exact commit. After that, any fixes, then the gates again.
+
+**Founder, partner or lawyer decisions (not code):**
+
+4. The lease's Stage 1 payment wording ("money moves directly between the parties") on a Stage 2
+   council. Treated as blocking.
+5. Whether a lease shows both languages or only the one chosen.
+6. Whether a registration may be approved without an ownership document (`/rent/join` asks for none).
+7. Money held after a consent withdrawal: options A, B or C in `STAGE2_CONSENT_WITHDRAWAL_POLICY.md`.
+   Simulation keeps A.
+8. Recovering a reversal after payout: `STAGE2_REVERSAL_RECOVERY.md`. Recording only today.
+9. A native Swahili review, and a lawyer to confirm the consent and lease wording.
+10. Agent licence screens collect the agent's own NIDA. Confirm that this is needed, or remove it.
+11. The certificate header "Jamhuri ya Muungano wa Tanzania" needs written authority, or replacing.
+
+**Repository:**
+
+12. **PR #2 conflicts with this PR** in four files (`TenantIntake.jsonc`, `tenantIntake/entry.ts`,
+    `Pangisha.jsx`, `TenantJoin.jsx`). It also still collects the tenant's NIDA, which B2 removed here.
+    Decide the order. If PR #2 lands, re-apply B2 to it.
+13. The repository is public. It shows the app ids and the function code. Make it private before any
+    real data.
+
+## 7. Known limits accepted for the simulation
+
+- The host's limit of 140 reads a minute returns a plain 500.
+- `BILLING_BUSY` and `REGISTRATION_IN_PROGRESS` need a manual retry.
+- Some fields are written directly by the owner, but nothing in the money path reads them:
+  Permit, Listing and SecurityDeposit.
+- The ward is free text, so a misspelt ward fails closed.
+- Roles are granted by one admin.
+- A `ledger_missing` alert clears only when the partner repeats its message.
+- The `/login` page is Base44-hosted and English-only.
+- The portfolio shows only the 8 newest units.
+- Local `base44 dev` forwards some calls to the hosted app, so the guards are proven on hosted only.
+- Synthetic test records keep their evidence. That includes old NIDA-format values in early records,
+  the altered `succeeded_at` on 000008, extra nominations and the archived SIM-004 copy.
+
+## 8. PDPA notes (Cap. 44)
+
+- **Personal data touched:**
+  - Landlord and owner names, phones and emails.
+  - Tenant names and phones.
+  - Payout account numbers, which are masked everywhere except to the owner.
+  - Property addresses.
+  - Payment, settlement and ledger records. These are **sensitive** (financial).
+  - Officials' identities in access logs.
+  - All test records are synthetic.
+- **Lawful basis and consent:**
+  - Registration and council sharing: separate, unbundled ticks.
+  - Payment processing through the partner: its own versioned consent, given by every owner and
+    withdrawable.
+  - Each consent is stored as an append-only row with its purpose, version, language and time.
+- **Minimisation:**
+  - The tenant join link and the Pangisha NIDA field are switched off or removed (B2).
+  - Officials' queues omit phones, consent records and file locations.
+  - The public certificate shows no address, meter or rent.
+  - The agent's NIDA is still collected (item 10).
+- **Security:**
+  - Server-side roles.
+  - Hashed and salted codes with attempt locks.
+  - Access rules on every money entity.
+  - Audit entries for grants, archives and decisions.
+  - Officials' reads of the queue are logged and shown to the landlord.
+  - Still needed before real data: two-person role grants and MFA for admins.
+- **Retention:** no periods are set yet. That is a decision for the founder and lawyer, as is a
+  "delete my account and data" flow for real users. Archiving deletes nothing.
+- **Cross-border transfer:**
+  - The app is hosted on Base44, outside Tanzania. That is acceptable for synthetic data only.
+  - Real money needs a backend hosted in Tanzania (P-11), or a lawful transfer basis (s.31–32).
+  - QR codes are now drawn in the browser (B4), so no lookup goes abroad.
+- **Non-code duties before any real data:**
+  - Register with the PDPC as controller and processor.
+  - Appoint a data protection officer.
+  - Set up a breach-notification process.
+  - Publish a privacy notice at collection.
+  - Sign data processing agreements with the partner and with Base44.
+
+This is engineering guidance, not legal advice. Items 4–11 and the retention and transfer questions
+need the PDPC or a Tanzanian data-protection lawyer.
