@@ -131,7 +131,7 @@ approve, save and submit button, and entered every code. Details are in the file
 | Carried-over findings B1–B4, S1, S2 | `8ad3694`, `7bebe44` | `carryover-fixes` | B1, B2, B4, S2 live (CARRYOVER_TRIAGE) | **PASS**; B3 and S1 tests only |
 | Duplicate SIM-004 left by the race test | `ad59d8c` | `record-archive` (6) | Archived by the founder as admin; shown once to the landlord (CARRYOVER_TRIAGE) | **PASS** |
 | Tests, lint and build on the final commit | — | see PR description | — | see PR description |
-| Phone and desktop checks on the final commit | — | `payout-mobile-layout` | Landlord (15 screens) and tenant (12 screens) × EN/SW × 375/1440 px, all clean (section 9) | **PASS** for landlord and tenant; official and admin screens not re-run on this commit |
+| Phone and desktop checks on the final commit | — | `payout-mobile-layout` | Landlord (15 screens), tenant (12) and ward officer (6) × EN/SW × 375/1440 px, all clean (section 9) | **PASS** for landlord, tenant and ward officer; admin screens not re-run on this commit |
 | Independent review of the exact version | — | — | — | **OPEN** |
 
 ### Spec B
@@ -151,8 +151,8 @@ approve, save and submit button, and entered every code. Details are in the file
 **Engineering, still to run:**
 
 1. A complete EN journey at 375 px, from registration to settlement.
-2. Phone and desktop checks on the final code for the official and admin screens. The landlord
-   and tenant screens are done (section 9).
+2. Phone and desktop checks on the final code for the admin screens. The landlord, tenant and
+   ward-officer screens are done (section 9).
 3. Independent review of the exact commit. After that, any fixes, then the gates again.
 
 **Founder, partner or lawyer decisions (not code):**
@@ -289,4 +289,29 @@ need the PDPC or a Tanzanian data-protection lawyer.
 The stored lease clauses carry their own `lang` and are kept as signed. They were left out of the
 language test on purpose (section 5, Spec B).
 
-**Not covered:** official and admin screens on this exact build; the full EN journey.
+### Ward officer, Official 2 (2026-12-21, same build)
+
+**Account:** Official 2, a ward or mtaa officer for SIMULATION - Test Ward, signed in by the founder.
+Read-only, same method. Nothing was decided.
+
+**Screens (6):**
+- the ward home and the verification queue (2 waiting; it loaded in each round);
+- assisted registration;
+- the privacy centre and the data-rights page;
+- `/rent/council`, which is for council officials only. It showed "not permitted" in every round,
+  which is the expected refusal for a ward officer.
+
+| Language and width | Sideways scrolling | Wrong-language text | "Not permitted" |
+|---|---|---|---|
+| SW, 375 × 812 | 0 of 6 | 0 (one hit, "SIM Test Landlord", is a person's name in the record) | only `/rent/council`, as expected |
+| EN, 375 × 812 | 0 of 6 | 0 | only `/rent/council`, as expected |
+| EN, 1440 × 900 | 0 of 6 | 0 | only `/rent/council`, as expected |
+| SW, 1440 × 900 | 0 of 6 | 0 (same name) | only `/rent/council`, as expected |
+
+The header shows the jurisdiction from the server grant in both languages: "Eneo la mamlaka" /
+"Jurisdiction: SIMULATION - Test Ward".
+
+Each opening of the queue is a logged read (S2), so these checks added access-log entries that the
+landlord sees under "who opened my records". That is intended.
+
+**Not covered:** admin screens on this exact build; the full EN journey.
