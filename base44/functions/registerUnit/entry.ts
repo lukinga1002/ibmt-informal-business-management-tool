@@ -4,12 +4,16 @@ import {
   DISCLAIMER,
   EVIDENCE_KINDS,
   UNIT_TYPES,
+  councilProblem,
   issuanceAllowed,
   issueChallenge,
   normaliseAddress,
   normaliseMeter,
   reference,
 } from '../../shared/registration.ts';
+import { trustedMe } from '../../shared/trustedRole.ts';
+import { recordRegistrationConsent } from '../../shared/consentLog.ts';
+import { personNameOf } from '../../shared/personName.ts';
 
 /**
  * Landlord registration, self or through an authorised helper.
@@ -26,7 +30,7 @@ import {
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
+    const user = await trustedMe(base44).catch((e) => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return fail(401, 'SESSION_EXPIRED', 'Sign in required');
 
     const payload = await req.json().catch(() => ({}));
@@ -40,7 +44,12 @@ export default async function (req) {
     const meter = cleanText(payload.tanesco_meter);
     const unitType = UNIT_TYPES.includes(cleanText(payload.unit_type)) ? cleanText(payload.unit_type) : 'house';
     const rent = Math.round(Number(payload.rent_amount) || 0);
-    const landlordName = cleanText(payload.landlord_name) || user.full_name;
+    // The name printed on the case, the lease and the public certificate. A
+    // self-registering landlord's own profile name is used only when it is a
+    // real name, never the first part of their email address.
+    const landlordName =
+      personNameOf(cleanText(payload.landlord_name), channel === 'self' ? user.email : '') ||
+      (channel === 'self' ? personNameOf(user.full_name, user.email) : '');
     const landlordPhone = cleanText(payload.landlord_phone);
     const landlordId = cleanText(payload.landlord_id) || (channel === 'self' ? user.id : '');
     const evidence = Array.isArray(payload.evidence)
@@ -51,10 +60,17 @@ export default async function (req) {
     if (!ward || !mtaa || !district) return fail(422, 'VALIDATION', 'Ward, mtaa and district are required');
     if (address.length < 10) return fail(422, 'VALIDATION', 'The residential address is required', { address: 'Write the full address (at least 10 characters).' });
     if (rent <= 0) return fail(422, 'VALIDATION', 'Monthly rent must be a whole number of shillings', { rent_amount: 'Enter the monthly rent.' });
+    if (!landlordName) {
+      return fail(422, 'NAME_REQUIRED', "Enter the owner's full name as on their ID", { landlord_name: 'Enter the full name as on the ID.' });
+    }
     if (consent.core !== true) return fail(422, 'VALIDATION', 'The core service consent is required to register', { consent: 'Core consent is required.' });
     if (evidence.length === 0) return fail(422, 'VALIDATION', 'At least one ownership document is required', { evidence: 'Attach at least one document.' });
     if (channel !== 'self' && !landlordId) {
       return fail(422, 'VALIDATION', 'Assisted registration needs the landlord the claim is for', { landlord_id: 'Choose the landlord.' });
+    }
+    // Self-registration is only ever for the signed-in landlord's own unit.
+    if (channel === 'self' && landlordId !== user.id) {
+      return fail(403, 'FORBIDDEN', 'Self-registration is for your own unit only');
     }
 
     // The tenant-initiated route stays closed until the council is in
@@ -63,6 +79,12 @@ export default async function (req) {
     if (channel === 'self' && ibmtRole !== 'landlord' && user.role !== 'admin') {
       return fail(403, 'SELF_REGISTRATION_CLOSED', 'Only a landlord can register their own unit. Tenant-initiated registration is off until the council is in compulsory mode.');
     }
+
+    // The browser's council is a claim: it must exist and match the place.
+    const region = cleanText(payload.region);
+    const council = councilId ? await base44.asServiceRole.entities.Council.get(councilId).catch((e) => (e.status === 404 ? null : Promise.reject(e))) : null;
+    const problem = councilProblem(council, { region, district, ward });
+    if (problem) return fail(422, problem.code, problem.message, problem.fields);
 
     if (channel !== 'self') {
       const landlordAccount = await base44.asServiceRole.entities.User.get(landlordId).catch(() => null);
@@ -98,16 +120,22 @@ export default async function (req) {
     const duplicateKind = duplicateKinds.length === 2 ? 'meter_and_address' : duplicateKinds[0] || null;
     const duplicateOf = (sameMeter || sameAddress || {}).unit_ref || null;
 
-    // A helper files the claim for the landlord. The unit belongs to the
-    // landlord, so the ownership anchor cannot be set under the helper's own
-    // token; the elevation is limited to this one validated create.
-    const unitClient = channel === 'self' ? base44.entities.RentalUnit : base44.asServiceRole.entities.RentalUnit;
-    const unit = await unitClient.create({
+    // The unit starts as `pending` verification, a field no user may set
+    // directly, so this one validated create runs under the service role for
+    // every channel. Ownership was checked above: self means the signed-in
+    // landlord, and a helper files for an existing landlord account.
+    // Only the landlord can give or withdraw their own consent: a helper's
+    // ticks stay on the case and never change the landlord's consent log.
+    if (landlordId === user.id) {
+      await recordRegistrationConsent(base44.asServiceRole.entities.Consent, user.id, consent, '2026.1-stage1');
+    }
+
+    const unit = await base44.asServiceRole.entities.RentalUnit.create({
       unit_ref: reference('UNIT'),
       landlord_id: landlordId,
       landlord_name: landlordName,
       council_id: councilId,
-      region: cleanText(payload.region) || 'Dar es Salaam',
+      region,
       district,
       ward,
       mtaa,
@@ -128,7 +156,7 @@ export default async function (req) {
 
     const caseRef = reference('REG');
 
-    const verificationCase = await base44.entities.VerificationCase.create({
+    const verificationCase = await base44.asServiceRole.entities.VerificationCase.create({
       case_ref: caseRef,
       unit_id: unit.id,
       unit_ref: unit.unit_ref,
@@ -153,9 +181,12 @@ export default async function (req) {
         council_sharing: consent.council_sharing === true,
         granted_at: isoNow(),
         policy_version: '2026.1-stage1',
+        // The wording version and the language it was shown in, as accepted.
+        text_version: cleanText(consent.text_version) || null,
+        language: ['sw', 'en'].includes(consent.language) ? consent.language : null,
       },
       council_id: councilId,
-      region: cleanText(payload.region) || 'Dar es Salaam',
+      region,
       district,
       ward,
       mtaa,
@@ -186,6 +217,8 @@ export default async function (req) {
       unit_id: unit.id,
       unit_ref: unit.unit_ref,
       status: verificationCase.status,
+      // What the server received, shown back so the person can see the choice that was recorded.
+      consent_received: { core: true, council_sharing: consent.council_sharing === true },
       duplicate: duplicateKind
         ? { flagged: true, kind: duplicateKind, note: verificationCase.duplicate_note }
         : { flagged: false },

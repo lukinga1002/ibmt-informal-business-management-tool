@@ -21,6 +21,7 @@ export const MODULE_FLAGS = {
   propertyManager: 'property_manager_module',
   taxEstimates: 'tax_estimates_module',
   tenant: 'tenant_module',
+  tenantJoin: 'tenant_join_module',
 };
 
 async function loadModuleSettings() {

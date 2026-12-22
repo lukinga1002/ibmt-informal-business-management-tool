@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Bell, Check, Menu, Moon, Settings, Sun } from 'lucide-react';
+import { Bell, Check, LogOut, Menu, Moon, Settings, Sun } from 'lucide-react';
+import { useAuth } from '@/lib/AuthContext';
 import { useT } from '@/i18n/I18nContext';
 import { useIBMT } from '@/api/IBMTContext';
 import { useIBMTMutation, useIBMTQuery } from '@/api/hooks';
@@ -74,6 +75,7 @@ export default function TopBar({ onOpenNav }) {
   const { t, tt, lang } = useT();
   const { session, sessionState, role, theme, setTheme } = useIBMT();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const { logout } = useAuth();
 
   return (
     <header className="ibmt-no-print sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur">
@@ -89,12 +91,12 @@ export default function TopBar({ onOpenNav }) {
 
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-semibold text-navy">
-            {sessionState === 'ready' ? tt(session?.display_name) : t(`roles.${role}`)}
+            {sessionState === 'ready' ? tt(session?.display_name) : sessionState === 'loading' ? t('common.loading') : t(`roles.${role}`)}
           </p>
           <p className="truncate text-[11px] text-muted-foreground">
             {session?.jurisdiction?.wards?.length
               ? `${t('term.jurisdiction')}: ${session.jurisdiction.wards.join(' · ')}`
-              : t(`roles.${role}`)}
+              : sessionState === 'loading' ? '' : t(`roles.${role}`)}
           </p>
         </div>
 
@@ -115,10 +117,14 @@ export default function TopBar({ onOpenNav }) {
             <Settings className="h-4 w-4" aria-hidden="true" />
           </Button>
           <RoleSwitcher />
+          <Button type="button" variant="outline" className="ibmt-tap-square px-0" aria-label={t('nav.signOut')} title={t('nav.signOut')} onClick={() => logout(true)}>
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+          </Button>
         </div>
       </div>
 
-      <div className="border-t border-border px-4 py-2 sm:px-6 lg:hidden">
+      {/* Below 640 px only: from 640 px the switch sits in the bar above (found twice at 650 px). */}
+      <div className="border-t border-border px-4 py-2 sm:hidden">
         <LanguageSwitch />
       </div>
 

@@ -89,8 +89,9 @@ async function lookup(base44, kind, reference) {
     };
   }
 
-  const page = await base44.asServiceRole.entities.RentalUnit.filter({ unit_ref: reference }, { limit: 1 }).catch(() => ({ items: [] }));
-  const row = (page.items || [])[0];
+  const page = await base44.asServiceRole.entities.RentalUnit.filter({ unit_ref: reference }, { limit: 5 }).catch(() => ({ items: [] }));
+  // The live record answers, never an archived duplicate.
+  const row = (page.items || []).find((unit) => !unit.archived_at);
   if (!row) return { found: false };
   return {
     found: true,

@@ -57,16 +57,7 @@
   ],
   "rls": {
     "read": {
-      "$or": [
-        {
-          "created_by_id": "{{user.id}}"
-        },
-        {
-          "user_condition": {
-            "data.ibmt_role": "tra_admin"
-          }
-        }
-      ]
+      "created_by_id": "{{user.id}}"
     },
     "create": {
       "created_by_id": "{{user.id}}"

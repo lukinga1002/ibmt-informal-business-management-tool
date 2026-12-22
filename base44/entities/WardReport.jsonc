@@ -58,66 +58,15 @@
   ],
   "rls": {
     "read": {
-      "$or": [
-        {
-          "created_by_id": "{{user.id}}"
-        },
-        {
-          "$and": [
-            {
-              "user_condition": {
-                "data.ibmt_role": "district_official"
-              }
-            },
-            {
-              "data.district": "{{user.data.district}}"
-            }
-          ]
-        },
-        {
-          "user_condition": {
-            "data.ibmt_role": "tra_admin"
-          }
-        }
-      ]
+      "created_by_id": "{{user.id}}"
     },
     "create": {
-      "$or": [
-        {
-          "user_condition": {
-            "data.ibmt_role": "ward_reporter"
-          }
-        },
-        {
-          "user_condition": {
-            "data.ibmt_role": "mtaa_officer"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "update": {
-      "$or": [
-        {
-          "created_by_id": "{{user.id}}"
-        },
-        {
-          "$and": [
-            {
-              "user_condition": {
-                "data.ibmt_role": "district_official"
-              }
-            },
-            {
-              "data.district": "{{user.data.district}}"
-            }
-          ]
-        }
-      ]
+      "created_by_id": "{{user.id}}"
     },
     "delete": {
       "user_condition": {

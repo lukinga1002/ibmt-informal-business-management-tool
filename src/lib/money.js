@@ -20,6 +20,8 @@ export const STAGE_OPTION = [
 ];
 
 export const SPLIT_LABEL = {
+  council_fee:{sw:'Ada ya huduma ya halmashauri',en:'Council service fee'},
+  partner_charge:{sw:'Ada ya mshirika',en:'Partner charge'},
   tax: { en: 'Tax (withheld)', sw: 'Kodi (inayozuiliwa)' },
   agent_commission: { en: 'Agent commission', sw: 'Kamisheni ya wakala' },
   service_fee: { en: 'Landlord service fee', sw: 'Ada ya huduma kwa mmiliki' },
@@ -35,6 +37,9 @@ export const ACCOUNT_LABEL = {
   landlord_payable: { en: 'Landlord payable', sw: 'Inayodaiwa kwa mmiliki' },
   deposit_payable: { en: 'Deposit payable', sw: 'Amana inayodaiwa' },
   refunds: { en: 'Refunds issued', sw: 'Marejesho' },
+  council_fee_payable: { en: 'Council service fee payable', sw: 'Ada ya halmashauri inayodaiwa' },
+  partner_charge: { en: 'Partner charge', sw: 'Ada ya mshirika' },
+  landlord_recovery_receivable: { en: 'Unrecovered from landlord', sw: 'Haijarejeshwa na mwenye nyumba' },
 };
 
 export const ALERT_LABEL = {
@@ -44,6 +49,8 @@ export const ALERT_LABEL = {
   amount_mismatch: { en: 'Amount mismatch', sw: 'Kiasi hakitalingani' },
   state_violation: { en: 'Illegal state move', sw: 'Mabadiliko ya hali haramu' },
   rate_limited: { en: 'Rate limited', sw: 'Maombi mengi mno' },
+  payout_held: { en: 'Landlord share held', sw: 'Sehemu ya mwenye nyumba imezuiliwa' },
+  ledger_missing: { en: 'Succeeded, ledger not written', sw: 'Imefanikiwa, leja haijaandikwa' },
 };
 
 /*

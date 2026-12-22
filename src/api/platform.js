@@ -400,7 +400,8 @@ async function listUnits(params) {
   const { evidenceByUnit, activeTenancies } = await fetchUnitContext(page.items);
   return {
     ...pageOf(page),
-    items: page.items.map((unit) => mapUnit(unit, evidenceByUnit.get(unit.id) || [], activeTenancies)),
+    // Archived duplicates are hidden from working lists.
+    items: page.items.filter((unit) => !unit.archived_at).map((unit) => mapUnit(unit, evidenceByUnit.get(unit.id) || [], activeTenancies)),
   };
 }
 
@@ -440,52 +441,25 @@ async function submitOwnershipEvidence(params) {
   });
 }
 
+/** The dashboard's buttons name an action; the decision engine records an outcome. */
+const OWNERSHIP_DECISIONS = { approve: 'approved', query: 'queried', reject: 'rejected' };
+
 async function decideOwnership(params) {
   return invokeFunction('decideOwnership', {
     id: params.id,
-    decision: params.decision,
+    decision: OWNERSHIP_DECISIONS[params.decision] || params.decision,
     reason: params.reason,
     idempotency_key: params.idempotencyKey,
   });
 }
 
 async function listVerificationQueue(params) {
-  const query = { status: { $in: ['submitted', 'under_review'] } };
-  const page = await base44.entities.OwnershipEvidence.filter(query, {
-    sort: '-created_date',
-    limit: params.limit || 8,
-    ...(params.cursor ? { cursor: params.cursor } : {}),
-  });
-  const evidence = page.items || [];
-  const unitIds = [...new Set(evidence.map((doc) => doc.unit_id))];
-  let unitsById = new Map();
-  if (unitIds.length > 0) {
-    const unitPage = await base44.entities.RentalUnit.filter({ id: { $in: unitIds } }, { limit: 100 });
-    unitsById = new Map((unitPage.items || []).map((unit) => [unit.id, unit]));
-  }
-  const items = evidence
-    .map((doc) => {
-      const unit = unitsById.get(doc.unit_id);
-      if (!unit) return null;
-      const ageDays = Math.max(0, Math.floor((Date.now() - new Date(doc.created_date).getTime()) / 86400000));
-      return {
-        unit_id: unit.id,
-        unit_ref: unit.unit_ref,
-        mtaa: unit.street,
-        monthly_rent: unit.rent_amount,
-        status: doc.status === 'submitted' ? 'submitted' : 'in_review',
-        age_days: ageDays,
-        match_flags: [],
-        documents: [
-          {
-            id: doc.id,
-            label: EVIDENCE_KIND_LABELS[doc.evidence_kind] || EVIDENCE_KIND_LABELS.other,
-            grade: EVIDENCE_KIND_GRADE[doc.evidence_kind] || 'weak',
-          },
-        ],
-      };
-    })
-    .filter(Boolean);
+  const page = await invokeFunction('registrationQueue', { action: 'evidence', limit: params.limit || 8 });
+  const items = (page.items || []).map(({ id, evidence_kind: kind, ...item }) => ({
+    ...item,
+    match_flags: [],
+    documents: [{ id, label: EVIDENCE_KIND_LABELS[kind] || EVIDENCE_KIND_LABELS.other, grade: EVIDENCE_KIND_GRADE[kind] || 'weak' }],
+  }));
   return { ...pageOf(page), items };
 }
 
@@ -642,18 +616,24 @@ async function session() {
       demonstration: false,
     };
   }
-  const data = user.data || {};
+  // Screens use the server's trusted role and jurisdiction (whoami), never the
+  // profile copy a user can rewrite. If the server cannot answer, fail closed.
+  let access = null;
+  try {
+    access = await invokeFunction('whoami', {});
+  } catch {
+    access = null;
+  }
   return {
     subject_id: user.id,
     display_name: user.full_name || user.email,
-    // The platform admin role (founder) is not an IBMT role value: it is shown
-    // as `admin` so navigation and guards can open every workspace. Every admin
-    // action is written to the audit log by the backend.
-    role: data.ibmt_role || (user.role === 'admin' ? 'admin' : 'public'),
+    role: access?.role || 'public',
+    role_source: access?.role_source || 'none',
     jurisdiction: {
-      wards: data.ward_ids || [],
-      district: data.district || null,
-      region: data.region || null,
+      wards: access?.jurisdiction?.wards || [],
+      district: access?.jurisdiction?.district || null,
+      region: access?.jurisdiction?.region || null,
+      council_id: access?.jurisdiction?.council_id || null,
     },
     policy_version: null,
     demonstration: false,
