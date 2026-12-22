@@ -408,12 +408,18 @@ first account should wait too.
 |---|---|---|
 | 2. Certificate name | `/cert/IBMT-CERT-2026-01006` shows "Registered owner —", still VALID, no address, meter or rent; EN at 375 px, no sideways scroll | **PASS** |
 | 4. Language | EN kept through two full page loads (certificate page, payouts page) | **PASS** |
-| 6. Unit picker | Admin payouts page shows the list in EN at 375 px; the link button stays disabled until units are ticked; server answered 200 with no unlinked verified units, which is correct today | **PASS** for the empty case; a newly verified unit appearing in the list is still to check |
+| 6. Unit picker | Admin payouts page shows the list in EN at 375 px; the link button stays disabled until units are ticked; server answered 200 with no unlinked verified units, which is correct today | **PASS** (see the SIM-012 row below) |
 | 8. Payout wording | The page now says a changed account waits, and when the first account is used | **PASS** |
 | 3. Name required | The name field starts empty (no email name). An email name or an email address keeps "Continue" disabled; "SIM Test Landlord" enables it | **PASS** |
 | 5. Wording | "I agree that SIMULATION - Test Council may see these details for follow-up." | **PASS** |
 | 1. Consent tick | **SIM-011** (IBMT-REG-2026-03149826): the founder reported ticking both boxes, but the browser sent sharing = false; the result said "Council sharing recorded: off" and the privacy page stayed withdrawn. The new result line made the loss visible. **SIM-012** (IBMT-REG-2026-32898628), with a click recorder: one trusted click on each box, both registered; the summary showed "Council may see these details: Yes"; the request carried `council_sharing: true`, `language: en`, `wizard-consent-3`; the result said "recorded: on"; the privacy page shows sharing "On · wizard-consent-3" | **PASS** on SIM-012. Why the SIM-011 tick did not reach the form is not proven (no recorder was running); the summary and result lines now show the person what will be and what was recorded |
 | 3. Queue name | Official 2's queue shows SIM-012 as "SIM Test Landlord" and the older SIM-010 record as "Name not given" (it held the email name) | **PASS** |
 | 2. Certificate name, new record | Official 2 approved SIM-012 with a reason (the first Save press sent nothing; the second, with a click recorder, did); certificate **IBMT-CERT-2026-01007**; public check shows "Registered owner SIM T••• L•••••••", no address or rent; EN at 375 px | **PASS** |
-| 7. Roster saved message | Needs a new building's owner list | **To run** |
+| 6. Unit picker, new unit | As admin: SIM-012 listed ("IBMT-UNIT-2026-32889510 · SIMULATION - Test Ward · SIMULATION Mtaa · SIM Test Landlord"); the unapproved SIM-011 not listed; ticked and named by Claude, linked by the founder; the new building appeared in the property list and the picker emptied | **PASS** |
+| 7. Roster saved message | Owner list for the SIM-012 building (sole owner, made-up phone) verified by the founder: "Owner list verified. The owners can now nominate and approve a payout account." | **PASS** |
+
+All seven fixes pass live. **New small finding** from this re-check: on the admin owner-list screen
+the phone label reads "Verified phone for" followed by the account's email name. Only platform
+admins see this screen, and they see the owner's email address by design (to confirm the right
+account), but the label should use the person's name. To fix in the next build.
 
