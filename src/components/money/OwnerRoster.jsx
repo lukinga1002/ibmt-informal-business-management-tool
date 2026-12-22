@@ -16,7 +16,6 @@ export default function OwnerRoster({ propertyId, initial, busy, onVerify }) {
   const [email, setEmail] = useState("");
   const [finding, setFinding] = useState(false);
   const [error, setError] = useState(null);
-  const nameOf = (owner) => owner.name || owner.email || t("payout.ownerUnnamed");
 
   const add = async () => {
     setFinding(true);
@@ -42,8 +41,8 @@ export default function OwnerRoster({ propertyId, initial, busy, onVerify }) {
         <div key={owner.owner_id} className="flex flex-wrap items-end gap-3">
           <Field
             className="min-w-0 flex-1 basis-56"
-            label={t("payout.ownerPhone", { name: nameOf(owner) })}
-            hint={owner.name ? owner.email : undefined}
+            label={owner.name ? t("payout.ownerPhone", { name: owner.name }) : t("payout.ownerPhoneUnnamed")}
+            hint={owner.email || undefined}
             inputMode="tel"
             autoComplete="off"
             value={owner.contact_phone}

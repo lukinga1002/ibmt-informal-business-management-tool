@@ -129,7 +129,9 @@ export default async function (req) {
     const action = cleanText(input.action);
     const person = async (id) => {
       const row = await db.User.get(id).catch(() => null);
-      return { owner_id: id, name: row?.full_name || null, email: row?.email || null };
+      // The name is a real name or nothing: an email address's first part is not a name.
+      // The reviewer still sees the email address, to confirm the right account.
+      return { owner_id: id, name: personNameOf(row?.full_name, row?.email) || null, email: row?.email || null };
     };
     if (action === "findOwner") {
       // One exact address at a time: a reviewer confirms a co-owner they already
@@ -138,7 +140,7 @@ export default async function (req) {
       const email = cleanText(input.email).toLowerCase();
       const match = email ? (await allRows(db.User, { email }))[0] : null;
       if (!match) return fail(404, "NOT_FOUND", "No account uses that email");
-      return json({ owner: { owner_id: match.id, name: match.full_name || null, email: match.email }, simulation: true });
+      return json({ owner: { owner_id: match.id, name: personNameOf(match.full_name, match.email) || null, email: match.email }, simulation: true });
     }
     if (action === "read") {
       const records = await allRows(db.PayoutAccountChange, {

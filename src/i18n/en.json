@@ -871,7 +871,8 @@
     "unlinkedTitle": "Units not yet in a building",
     "unlinkedHint": "Tick units with the same owner and ward. They become one building for payouts.",
     "unlinkedEmpty": "No units are waiting to be linked.",
-    "unlinkedLoad": "Show units not yet in a building"
+    "unlinkedLoad": "Show units not yet in a building",
+    "ownerPhoneUnnamed": "Verified phone for this owner (no name on the account)"
   },
   "leaseNew": {
     "loading": "Loading units…",

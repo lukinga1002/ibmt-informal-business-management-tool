@@ -192,3 +192,19 @@ test("a role change never erases the language the person chose", () => {
   const setRole = context.slice(context.indexOf("const setRole = useCallback"), context.indexOf("const setTheme"));
   assert.doesNotMatch(setRole, /clearLang/);
 });
+
+test("the reviewer's owner list labels an owner by name, never by the email name", async () => {
+  const admin = { id: "A", role: "admin", full_name: "SIM Admin", email: "admin@example.test", data: {} };
+  const users = [admin, { id: "L", full_name: "sim+ibmt-landlord", email: "sim+ibmt-landlord@example.test" }, { id: "C", full_name: "SIM Co Owner", email: "co@example.test" }];
+  const { call } = world(admin, { User: users, Property: [{ id: "p", landlord_id: "L" }], PayoutAccountChange: [], PolicyRule: [] });
+  const read = await call(payout, { action: "read", property_id: "p" });
+  assert.equal(read.status, 200, JSON.stringify(read.body));
+  assert.deepEqual(read.body.reviewer_owners, [{ owner_id: "L", name: null, email: "sim+ibmt-landlord@example.test" }]);
+  const found = await call(payout, { action: "findOwner", property_id: "p", email: "co@example.test" });
+  assert.equal(found.body.owner.name, "SIM Co Owner");
+
+  const roster = readFileSync(new URL("../src/components/money/OwnerRoster.jsx", import.meta.url), "utf8");
+  assert.match(roster, /payout\.ownerPhoneUnnamed/);
+  assert.doesNotMatch(roster, /owner\.name \|\| owner\.email/, "the email is a hint, never the label");
+  for (const lang of ["en", "sw"]) assert.ok(json(`src/i18n/${lang}.json`).payout.ownerPhoneUnnamed);
+});

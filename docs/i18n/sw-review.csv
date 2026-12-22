@@ -1523,3 +1523,4 @@ priority,key,english,swahili,reviewer_ok,reviewer_suggestion
 3-general,payout.unlinkedEmpty,"No units are waiting to be linked.","Hakuna uniti zinazosubiri kuunganishwa.",,
 3-general,payout.unlinkedLoad,"Show units not yet in a building","Onyesha uniti ambazo bado haziko kwenye jengo",,
 2-forms,wardVerify.nameMissing,"Name not given","Jina halijatolewa",,
+2-forms,payout.ownerPhoneUnnamed,"Verified phone for this owner (no name on the account)","Simu iliyothibitishwa ya mmiliki huyu (akaunti haina jina)",,

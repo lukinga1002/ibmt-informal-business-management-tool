@@ -871,7 +871,8 @@
     "unlinkedTitle": "Uniti ambazo bado haziko kwenye jengo",
     "unlinkedHint": "Weka alama kwenye uniti zenye mmiliki mmoja na kata moja. Zinakuwa jengo moja kwa malipo.",
     "unlinkedEmpty": "Hakuna uniti zinazosubiri kuunganishwa.",
-    "unlinkedLoad": "Onyesha uniti ambazo bado haziko kwenye jengo"
+    "unlinkedLoad": "Onyesha uniti ambazo bado haziko kwenye jengo",
+    "ownerPhoneUnnamed": "Simu iliyothibitishwa ya mmiliki huyu (akaunti haina jina)"
   },
   "leaseNew": {
     "loading": "Inapakia uniti…",
