@@ -402,6 +402,15 @@ changed account, not a building's first account (`coolingOffHours`); no control 
 said "a new account waits", which was wrong; the wording now matches. Decision 15 asks whether the
 first account should wait too.
 
-**Live re-check of the fixes on the test app:** pending at the time of writing; results are added
-below when run.
+**Live re-check of the fixes on the test app (fix commit `7bc9122`, deployed 2026-12-22):**
+
+| Fix | Live result | Status |
+|---|---|---|
+| 2. Certificate name | `/cert/IBMT-CERT-2026-01006` shows "Registered owner —", still VALID, no address, meter or rent; EN at 375 px, no sideways scroll | **PASS** |
+| 4. Language | EN kept through two full page loads (certificate page, payouts page) | **PASS** |
+| 6. Unit picker | Admin payouts page shows the list in EN at 375 px; the link button stays disabled until units are ticked; server answered 200 with no unlinked verified units, which is correct today | **PASS** for the empty case; a newly verified unit appearing in the list is still to check |
+| 8. Payout wording | The page now says a changed account waits, and when the first account is used | **PASS** |
+| 1, 3, 5. Registration name, consent shown back, wording | Needs a fresh registration by the synthetic landlord | **To run** |
+| 3. Queue name | Needs Official 2 | **To run** |
+| 7. Roster saved message | Needs a new building's owner list | **To run** |
 
