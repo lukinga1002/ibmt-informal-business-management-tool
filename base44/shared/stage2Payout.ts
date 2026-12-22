@@ -178,3 +178,62 @@ export async function leasePayoutGuard(app, lease) {
       "Approve a payout account before the lease can start",
     );
 }
+
+/** A moment in East Africa Time, for a notice: "2026-12-22 16:40 EAT". */
+function eatLabel(iso) {
+  return `${new Date(Date.parse(iso) + 3 * 3600000).toISOString().slice(0, 16).replace("T", " ")} EAT`;
+}
+
+/**
+ * Tells everyone on a property that the way rent is paid has changed: every
+ * verified owner, and the tenant of every current tenancy on its units. The
+ * lease promises this notice (PAYMENT_CLAUSE).
+ *
+ * The notice says only how rent is paid from when. It does not say why (a
+ * tenant is not told that an owner withdrew consent) and carries no account
+ * details. One notice per person per change: a repeat call sends nothing.
+ */
+export async function notifyPaymentWayChange(db, property, roster, { way, effectiveAt, changeId }) {
+  // Only a council that runs partner payments moves rent between the two ways.
+  const council = property.council_id ? await db.Council.get(property.council_id).catch(() => null) : null;
+  if (council?.rent_stage !== "partner") return 0;
+  const now = !effectiveAt || Date.parse(effectiveAt) <= Date.now() + 60000;
+  const from = now ? { en: "From now", sw: "Kuanzia sasa" } : { en: `From ${eatLabel(effectiveAt)}`, sw: `Kuanzia ${eatLabel(effectiveAt)}` };
+  const body = (place) =>
+    way === "direct"
+      ? {
+          en: `${from.en}, rent for ${place.en} is paid directly to the landlord and recorded in IBMT. The payment partner takes no deductions. The lease and the agreed rent do not change.`,
+          sw: `${from.sw}, kodi ya ${place.sw} inalipwa moja kwa moja kwa mmiliki na kurekodiwa katika IBMT. Mshirika wa malipo hakati chochote. Mkataba na kodi iliyokubaliwa havibadiliki.`,
+        }
+      : {
+          en: `${from.en}, rent for ${place.en} is paid through the licensed payment partner. The partner deducts the council service fee, its charge and any agent's commission from the landlord's share. The tenant pays the agreed rent and nothing more. The lease does not change.`,
+          sw: `${from.sw}, kodi ya ${place.sw} inalipwa kupitia mshirika wa malipo mwenye leseni. Mshirika anakata ada ya huduma ya halmashauri, gharama yake na kamisheni ya wakala (kama ipo) kutoka sehemu ya mmiliki. Mpangaji analipa kodi iliyokubaliwa tu, bila nyongeza. Mkataba haubadiliki.`,
+        };
+  const recipients = new Map();
+  for (const o of roster?.owners || [])
+    recipients.set(o.owner_id, { en: "this building", sw: "jengo hili", unit_ref: null });
+  const units = await allRows(db.RentalUnit, { property_id: property.id });
+  for (const unit of units) {
+    const tenancies = await allRows(db.Tenancy, { unit_id: unit.id });
+    for (const t of tenancies)
+      if (["active", "notice_period"].includes(t.status) && t.tenant_id && !recipients.has(t.tenant_id))
+        recipients.set(t.tenant_id, { en: `unit ${unit.unit_ref}`, sw: `uniti ${unit.unit_ref}`, unit_ref: unit.unit_ref });
+  }
+  let sent = 0;
+  for (const [subjectId, place] of recipients) {
+    const dedupe = `${changeId}:payment_way:${subjectId}`;
+    if ((await allRows(db.Notification, { dedupe_key: dedupe })).length) continue;
+    await db.Notification.create({
+      subject_id: subjectId,
+      kind: "payment_way_changed",
+      channel: "in_app",
+      sent_via: "in_app (simulation)",
+      title: { en: "Change in how rent is paid", sw: "Mabadiliko ya njia ya kulipa kodi" },
+      body: body(place),
+      data: { property_id: property.id, unit_ref: place.unit_ref, way, effective_at: effectiveAt || new Date().toISOString() },
+      dedupe_key: dedupe,
+    });
+    sent += 1;
+  }
+  return sent;
+}

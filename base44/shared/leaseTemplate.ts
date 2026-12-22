@@ -6,8 +6,12 @@ import { personNameOf } from './personName.ts';
  */
 
 // 2026.2: the Swahili clauses say "upangaji", not the English "tenancy".
+// 2026.3: one payment clause that is true both for direct payment and for
+// payment through the licensed partner (founder decision 4, 2026-12-22). A
+// property can move between the two during a tenancy, and a signed lease keeps
+// its wording, so a clause naming only one way would become wrong.
 // Leases already created keep the wording and version they were made with.
-export const LEASE_TEMPLATE_VERSION = 'lease-2026.2-draft';
+export const LEASE_TEMPLATE_VERSION = 'lease-2026.3-draft';
 
 export const LEASE_TEMPLATE_LABEL = {
   en: 'DRAFT — pending legal review',
@@ -42,9 +46,16 @@ const FREQUENCY_LABEL = {
   quarterly: { en: 'three months', sw: 'miezi mitatu' },
 };
 
-const METHOD_NOTE = {
-  en: 'Money moves directly between the parties. IBMT records the rent and never holds the funds.',
-  sw: 'Fedha zinapita moja kwa moja kati ya wapangaji na wamiliki. IBMT inarekodi kodi tu, haishikilii fedha.',
+/**
+ * The payment clause. Every promise in it is enforced elsewhere: the split takes
+ * the deductions from the landlord's share and never charges the tenant more
+ * than rent plus deposit (r7.computeSplit), a deposit carries no deduction,
+ * IBMT has no account in the money path (PAYMENTS_RISKS P-04), and both parties
+ * get a notice when the way of payment changes (notifyPaymentWayChange).
+ */
+export const PAYMENT_CLAUSE = {
+  en: "Payment. Rent is paid in one of two ways, and every receipt shows which was used: (1) directly to the landlord, recorded in IBMT and confirmed by both parties; or (2) where the landlord has enrolled the property in IBMT payments, to a licensed payment partner, which deducts the council service fee, its own charge and any agent's commission from the landlord's share and sends the rest to the landlord's approved account. The tenant pays the agreed rent and nothing more. A deposit reaches the landlord in full. IBMT never holds the money. The way of payment can change during the tenancy; both parties are told when it changes.",
+  sw: "Njia ya malipo. Kodi inalipwa kwa njia mojawapo kati ya mbili, na kila risiti inaonyesha njia iliyotumika: (1) moja kwa moja kwa mmiliki, ikirekodiwa katika IBMT na kuthibitishwa na pande zote mbili; au (2) pale mmiliki alipoliandikisha jengo katika malipo ya IBMT, kwa mshirika wa malipo mwenye leseni, anayekata ada ya huduma ya halmashauri, gharama yake na kamisheni ya wakala (kama ipo) kutoka sehemu ya mmiliki, kisha kutuma salio kwenye akaunti ya mmiliki iliyoidhinishwa. Mpangaji analipa kodi iliyokubaliwa tu, bila nyongeza. Amana inamfikia mmiliki yote. IBMT haishikilii fedha. Njia ya malipo inaweza kubadilika wakati wa upangaji; pande zote mbili zinaarifiwa inapobadilika.",
 };
 
 export function wholeAmount(value) {
@@ -96,13 +107,10 @@ export function buildLeaseTerms(input) {
       sw: `Amana. Amana ya ${moneyLabel(depositAmount)} (kodi ${depositMonths} ×) inashikiliwa na mmiliki, si IBMT.`,
     },
     {
-      en: `Rent records. Every payment is entered by one party and confirmed by the other before it counts. A confirmed record produces a rent record document; it is not a fiscal EFD/VFD receipt.`,
-      sw: `Rekodi za kodi. Kila malipo yanaingizwa na upande mmoja na kuthibitishwa na upande mwingine kabla ya kuhesabiwa. Rekodi iliyothibitishwa hutoa hati ya rekodi ya kodi; si risiti ya kodi ya serikali (EFD/VFD).`,
+      en: `Rent records. A payment made directly is entered by one party and confirmed by the other before it counts. A payment through the payment partner is recorded when the partner confirms it. A confirmed record produces a rent record document; it is not a fiscal EFD/VFD receipt.`,
+      sw: `Rekodi za kodi. Malipo ya moja kwa moja yanaingizwa na upande mmoja na kuthibitishwa na upande mwingine kabla ya kuhesabiwa. Malipo kupitia mshirika wa malipo yanarekodiwa mshirika anapoyathibitisha. Rekodi iliyothibitishwa hutoa hati ya rekodi ya kodi; si risiti ya kodi ya serikali (EFD/VFD).`,
     },
-    {
-      en: `Payment method. ${METHOD_NOTE.en}`,
-      sw: `Njia ya malipo. ${METHOD_NOTE.sw}`,
-    },
+    { en: PAYMENT_CLAUSE.en, sw: PAYMENT_CLAUSE.sw },
     {
       en: `Repairs. Structural repairs, the roof, water supply to the plot and the electrical supply are the landlord's duty. Small day-to-day repairs and damage caused by the tenant are the tenant's duty.${repairs ? ` Also agreed: ${repairs}` : ''}`,
       sw: `Matengenezo. Matengenezo ya kimuundo, paa, maji hadi kiwanja na umeme mkuu ni jukumu la mmiliki. Matengenezo madogo ya kila siku na uharibifu unaosababishwa na mpangaji ni jukumu la mpangaji.${repairs ? ` Pia wamekubaliana: ${repairs}` : ''}`,

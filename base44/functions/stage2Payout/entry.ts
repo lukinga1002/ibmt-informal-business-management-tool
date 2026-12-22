@@ -7,7 +7,7 @@ import {
   getPolicyRules,
 } from "../../shared/moneyOps.ts";
 import { issueChallenge, attemptOtp } from "../../shared/registration.ts";
-import { PAYMENT_CONSENT, WITHDRAWAL_DISCLOSURE, allRows, coolingOffHours, payoutFor, walletState } from "../../shared/stage2Payout.ts";
+import { PAYMENT_CONSENT, WITHDRAWAL_DISCLOSURE, allRows, coolingOffHours, notifyPaymentWayChange, payoutFor, walletState } from "../../shared/stage2Payout.ts";
 import { maskPhone } from "../../shared/r7.ts";
 import { personNameOf } from "../../shared/personName.ts";
 
@@ -347,7 +347,7 @@ export default async function (req) {
         return fail(422, "ACKNOWLEDGEMENT_REQUIRED", "Read what withdrawing consent does, then confirm", {
           disclosure: WITHDRAWAL_DISCLOSURE,
         });
-      await db.PayoutAccountChange.create({
+      const withdrawal = await db.PayoutAccountChange.create({
         property_id: property.id,
         landlord_id: property.landlord_id,
         record_kind: "consent_withdrawal",
@@ -366,6 +366,10 @@ export default async function (req) {
         language: ["sw", "en"].includes(input.language) ? input.language : null,
         withdrawn_at: new Date().toISOString(),
       });
+      // Rent was going through the partner and now goes direct, at once: a
+      // withdrawal is not delayed for the notice. The lease promises it.
+      if (current.consent)
+        await notifyPaymentWayChange(db, property, current.roster, { way: "direct", effectiveAt: null, changeId: withdrawal.id });
       return json({ record_only: true, disclosure: WITHDRAWAL_DISCLOSURE, simulation: true });
     }
     if (action === "releaseHeld") {
@@ -523,17 +527,18 @@ export default async function (req) {
     const all = current.roster.owners.every((o) =>
       approvals.some((a) => a.owner_id === o.owner_id),
     );
+    const endsAt = all && !row.cooling_off_ends_at
+      ? new Date(Date.now() + coolingOffHours(row, current) * 3600000).toISOString()
+      : null;
     await db.PayoutAccountChange.update(row.id, {
       approvals,
-      ...(all && !row.cooling_off_ends_at
-        ? {
-            cooling_off_ends_at: new Date(
-              Date.now() + coolingOffHours(row, current) * 3600000,
-            ).toISOString(),
-            status: "cooling_off",
-          }
-        : {}),
+      ...(endsAt ? { cooling_off_ends_at: endsAt, status: "cooling_off" } : {}),
     });
+    // Rent was paid direct and will go through the partner once this account
+    // is ready. A changed account on a property already paying through the
+    // partner changes nothing for the tenant, so it sends no notice.
+    if (endsAt && !current.consent)
+      await notifyPaymentWayChange(db, property, current.roster, { way: "partner", effectiveAt: endsAt, changeId: row.id });
     return json({ all_approved: all, simulation: true });
   } catch {
     return fail(500, "SERVER", "Could not process simulated payout account");

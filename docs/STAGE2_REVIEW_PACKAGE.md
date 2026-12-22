@@ -157,8 +157,22 @@ approve, save and submit button, and entered every code. Details are in the file
 
 **Founder, partner or lawyer decisions (not code):**
 
-4. The lease's Stage 1 payment wording ("money moves directly between the parties") on a Stage 2
-   council. Treated as blocking.
+4. ~~The lease's Stage 1 payment wording on a Stage 2 council~~. **Decided by the founder
+   2026-12-22: one clause covering both ways** (template `lease-2026.3-draft`, `PAYMENT_CLAUSE` in
+   `base44/shared/leaseTemplate.ts`). It says rent is paid either directly or, where the landlord
+   enrolled the property, through a licensed partner that deducts the council fee, its charge and
+   any agent's commission from the landlord's share; the tenant pays the agreed rent and nothing
+   more; a deposit reaches the landlord in full; IBMT never holds the money; both parties are told
+   when the way changes. Each promise is enforced and tested (`tests/lease-payment-clause.test.mjs`):
+   the split never charges the tenant more than rent plus deposit, and a notice
+   (`notifyPaymentWayChange`) goes to every verified owner and current tenant when a withdrawal
+   sends rent direct (at once) or when restored consent sends it through the partner (at the end
+   of any waiting period, time in EAT). The notice says how rent is paid, not why, and carries no
+   account details. Leases signed earlier keep `lease-2026.2-draft`. **Still open:** the partner's
+   name (once contracted), the lawyer's review of the wording (item 9), the native Swahili review,
+   and one gap: if an admin switches a whole council back from partner payments, no notice is sent.
+   The founder's first choice was "told *before* it changes"; the clause says "when", because a
+   consent withdrawal must take effect at once and cannot wait for a notice.
 5. Whether a lease shows both languages or only the one chosen.
 6. Whether a registration may be approved without an ownership document (`/rent/join` asks for none).
 7. Money held after a consent withdrawal: options A, B or C in `STAGE2_CONSENT_WITHDRAWAL_POLICY.md`.
