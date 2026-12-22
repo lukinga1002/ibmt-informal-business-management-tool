@@ -413,6 +413,7 @@ first account should wait too.
 | 3. Name required | The name field starts empty (no email name). An email name or an email address keeps "Continue" disabled; "SIM Test Landlord" enables it | **PASS** |
 | 5. Wording | "I agree that SIMULATION - Test Council may see these details for follow-up." | **PASS** |
 | 1. Consent tick | **SIM-011** (IBMT-REG-2026-03149826): the founder reported ticking both boxes, but the browser sent sharing = false; the result said "Council sharing recorded: off" and the privacy page stayed withdrawn. The new result line made the loss visible. **SIM-012** (IBMT-REG-2026-32898628), with a click recorder: one trusted click on each box, both registered; the summary showed "Council may see these details: Yes"; the request carried `council_sharing: true`, `language: en`, `wizard-consent-3`; the result said "recorded: on"; the privacy page shows sharing "On · wizard-consent-3" | **PASS** on SIM-012. Why the SIM-011 tick did not reach the form is not proven (no recorder was running); the summary and result lines now show the person what will be and what was recorded |
-| 3. Queue name | Needs Official 2 | **To run** |
+| 3. Queue name | Official 2's queue shows SIM-012 as "SIM Test Landlord" and the older SIM-010 record as "Name not given" (it held the email name) | **PASS** |
+| 2. Certificate name, new record | Official 2 approved SIM-012 with a reason (the first Save press sent nothing; the second, with a click recorder, did); certificate **IBMT-CERT-2026-01007**; public check shows "Registered owner SIM T••• L•••••••", no address or rent; EN at 375 px | **PASS** |
 | 7. Roster saved message | Needs a new building's owner list | **To run** |
 
