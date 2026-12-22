@@ -13,6 +13,7 @@ import {
 } from '../../shared/registration.ts';
 import { trustedMe } from '../../shared/trustedRole.ts';
 import { recordRegistrationConsent } from '../../shared/consentLog.ts';
+import { personNameOf } from '../../shared/personName.ts';
 
 /**
  * Landlord registration, self or through an authorised helper.
@@ -43,7 +44,12 @@ export default async function (req) {
     const meter = cleanText(payload.tanesco_meter);
     const unitType = UNIT_TYPES.includes(cleanText(payload.unit_type)) ? cleanText(payload.unit_type) : 'house';
     const rent = Math.round(Number(payload.rent_amount) || 0);
-    const landlordName = cleanText(payload.landlord_name) || user.full_name;
+    // The name printed on the case, the lease and the public certificate. A
+    // self-registering landlord's own profile name is used only when it is a
+    // real name, never the first part of their email address.
+    const landlordName =
+      personNameOf(cleanText(payload.landlord_name), channel === 'self' ? user.email : '') ||
+      (channel === 'self' ? personNameOf(user.full_name, user.email) : '');
     const landlordPhone = cleanText(payload.landlord_phone);
     const landlordId = cleanText(payload.landlord_id) || (channel === 'self' ? user.id : '');
     const evidence = Array.isArray(payload.evidence)
@@ -54,6 +60,9 @@ export default async function (req) {
     if (!ward || !mtaa || !district) return fail(422, 'VALIDATION', 'Ward, mtaa and district are required');
     if (address.length < 10) return fail(422, 'VALIDATION', 'The residential address is required', { address: 'Write the full address (at least 10 characters).' });
     if (rent <= 0) return fail(422, 'VALIDATION', 'Monthly rent must be a whole number of shillings', { rent_amount: 'Enter the monthly rent.' });
+    if (!landlordName) {
+      return fail(422, 'NAME_REQUIRED', "Enter the owner's full name as on their ID", { landlord_name: 'Enter the full name as on the ID.' });
+    }
     if (consent.core !== true) return fail(422, 'VALIDATION', 'The core service consent is required to register', { consent: 'Core consent is required.' });
     if (evidence.length === 0) return fail(422, 'VALIDATION', 'At least one ownership document is required', { evidence: 'Attach at least one document.' });
     if (channel !== 'self' && !landlordId) {
@@ -208,6 +217,8 @@ export default async function (req) {
       unit_id: unit.id,
       unit_ref: unit.unit_ref,
       status: verificationCase.status,
+      // What the server received, shown back so the person can see the choice that was recorded.
+      consent_received: { core: true, council_sharing: consent.council_sharing === true },
       duplicate: duplicateKind
         ? { flagged: true, kind: duplicateKind, note: verificationCase.duplicate_note }
         : { flagged: false },

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CheckCircle2, FileUp, ShieldCheck } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -9,10 +9,11 @@ import { useCouncilChoices } from '@/hooks/useCouncilChoices';
 import { useCouncilSharingChoice } from '@/hooks/useCouncilSharingChoice';
 import OtpConfirm from './OtpConfirm';
 import { errorText } from '@/lib/r4';
+import { personNameOf } from '@/lib/personName';
 import { useT } from '@/i18n/I18nContext';
 
 /** Version of the registration consent wording below; recorded with the language. */
-const CONSENT_TEXT_VERSION = 'wizard-consent-2';
+const CONSENT_TEXT_VERSION = 'wizard-consent-3';
 
 const STEPS = ['wizard.steps.place', 'wizard.steps.documents', 'wizard.steps.consent', 'wizard.steps.send'];
 
@@ -48,6 +49,28 @@ export default function RegistrationWizard({ channel = 'self', landlordId = '', 
   // Starts at the current choice; for a helper filing for someone else the
   // server keeps the tick on the case only and never changes their consent log.
   const sharingChoice = useCouncilSharingChoice(setConsent, { enabled: channel === 'self' });
+
+  // A landlord registering their own unit gives the name printed on the case,
+  // the lease and the certificate. The profile name starts the field only when
+  // it is a real name, never the first part of the email address.
+  const [selfEmail, setSelfEmail] = useState('');
+  useEffect(() => {
+    if (channel !== 'self') return undefined;
+    let active = true;
+    base44.auth
+      .me()
+      .then((me) => {
+        if (!active || !me) return;
+        setSelfEmail(me.email || '');
+        const known = personNameOf(me.full_name, me.email);
+        if (known) setForm((prev) => (prev.landlord_name ? prev : { ...prev, landlord_name: known }));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [channel]);
+  const ownerName = personNameOf(form.landlord_name, channel === 'self' ? selfEmail : '');
 
   // Until a ward is chosen, the first ward of the first council this app holds.
   const { state: councilState, councils } = useCouncilChoices();
@@ -117,6 +140,11 @@ export default function RegistrationWizard({ channel = 'self', landlordId = '', 
               <p className="mt-1 text-[13px] text-muted-foreground">
                 {t('wizard.receivedBody', { unit: result.unit_ref })}
               </p>
+              {result.consent_received && (
+                <p className="mt-1 text-[13px] text-muted-foreground">
+                  {t(result.consent_received.council_sharing ? 'wizard.sharingRecordedOn' : 'wizard.sharingRecordedOff')}
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -233,13 +261,13 @@ export default function RegistrationWizard({ channel = 'self', landlordId = '', 
               />
             )}
           </Field>
+          <Field label={t(channel === 'self' ? 'wizard.yourName' : 'wizard.ownerName')} required hint={t('wizard.nameHint')}>
+            {(props) => (
+              <TextInput {...props} autoComplete="name" value={form.landlord_name} onChange={(event) => set({ landlord_name: event.target.value })} />
+            )}
+          </Field>
           {channel !== 'self' && (
             <>
-              <Field label={t('wizard.ownerName')} required>
-                {(props) => (
-                  <TextInput {...props} value={form.landlord_name} onChange={(event) => set({ landlord_name: event.target.value })} />
-                )}
-              </Field>
               <Field label={t('wizard.ownerPhone')} required hint={t('wizard.ownerPhoneHint')}>
                 {(props) => (
                   <TextInput
@@ -308,7 +336,10 @@ export default function RegistrationWizard({ channel = 'self', landlordId = '', 
             <input
               type="checkbox"
               checked={consent.core}
-              onChange={(event) => setConsent({ ...consent, core: event.target.checked })}
+              onChange={(event) => {
+                const checked = event.target.checked;
+                setConsent((prior) => ({ ...prior, core: checked }));
+              }}
               className="mt-1"
             />
             <span className="text-[13px] leading-relaxed">
@@ -319,7 +350,11 @@ export default function RegistrationWizard({ channel = 'self', landlordId = '', 
             <input
               type="checkbox"
               checked={consent.council_sharing}
-              onChange={(event) => { sharingChoice.touch(); setConsent({ ...consent, council_sharing: event.target.checked }); }}
+              onChange={(event) => {
+                const checked = event.target.checked;
+                sharingChoice.touch();
+                setConsent((prior) => ({ ...prior, council_sharing: checked }));
+              }}
               className="mt-1"
             />
             <span className="text-[13px] leading-relaxed">
@@ -340,6 +375,9 @@ export default function RegistrationWizard({ channel = 'self', landlordId = '', 
             ['wizard.summary.meter', form.tanesco_meter || '—'],
             ['wizard.summary.rent', `${Number(form.rent_amount || 0).toLocaleString('en-US')} TZS`],
             ['wizard.summary.documents', `${uploads.length}`],
+            ['wizard.summary.owner', ownerName || '—'],
+            ['wizard.summary.consentCore', t(consent.core ? 'wizard.summary.yes' : 'wizard.summary.no')],
+            ['wizard.summary.consentSharing', t(consent.council_sharing ? 'wizard.summary.yes' : 'wizard.summary.no')],
           ].map(([label, value]) => (
             <div key={label} className="flex items-baseline justify-between gap-4 px-4 py-2">
               <dt className="text-muted-foreground">{t(label)}</dt>
@@ -366,7 +404,7 @@ export default function RegistrationWizard({ channel = 'self', landlordId = '', 
             type="button"
             className="ibmt-tap bg-navy font-semibold text-primary-foreground hover:bg-navy-deep"
             onClick={() => setStep(step + 1)}
-            disabled={!council || (step === 1 && uploads.length === 0)}
+            disabled={!council || (step === 0 && !ownerName) || (step === 1 && uploads.length === 0)}
           >
             {t('common.continue')}
           </Button>

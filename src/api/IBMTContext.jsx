@@ -92,8 +92,9 @@ export function IBMTProvider({ children }) {
 
   const setRole = useCallback((next) => {
     prefs.setRole(next);
-    // Language follows the role unless the user has chosen one explicitly.
-    prefs.clearLang();
+    // Language follows the role only until the person picks one: a stored
+    // choice is always theirs (only the language switch writes it), so a role
+    // change never erases it.
     setRoleState(next);
   }, []);
 

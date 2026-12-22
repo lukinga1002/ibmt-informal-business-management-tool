@@ -9,6 +9,7 @@ import {
 import { issueChallenge, attemptOtp } from "../../shared/registration.ts";
 import { PAYMENT_CONSENT, WITHDRAWAL_DISCLOSURE, allRows, coolingOffHours, payoutFor, walletState } from "../../shared/stage2Payout.ts";
 import { maskPhone } from "../../shared/r7.ts";
+import { personNameOf } from "../../shared/personName.ts";
 
 export default async function (req) {
   try {
@@ -42,6 +43,29 @@ export default async function (req) {
         simulation: true,
       });
     }
+    // Verified units that are not yet in a building, for the reviewer to pick
+    // from instead of typing internal record ids (found on the English
+    // journey, 2026-12-21). Only what grouping needs: no address, meter or rent.
+    if (input.action === "unlinkedUnits") {
+      if (user.role !== "admin")
+        return fail(403, "FORBIDDEN", "Reviewer required");
+      const units = (await allRows(db.RentalUnit, { verification_status: "verified" }))
+        .filter((u) => u && !u.property_id && !u.archived_at)
+        .slice(0, 200);
+      return json({
+        units: units.map((u) => ({
+          id: u.id,
+          unit_ref: u.unit_ref,
+          landlord_id: u.landlord_id,
+          owner: personNameOf(u.landlord_name) || null,
+          ward: u.ward,
+          mtaa: u.mtaa,
+          district: u.district,
+          council_id: u.council_id,
+        })),
+        simulation: true,
+      });
+    }
     if (input.action === "prepareProperty") {
       if (user.role !== "admin")
         return fail(403, "FORBIDDEN", "Reviewer required");
@@ -54,7 +78,14 @@ export default async function (req) {
         );
       const units = [];
       for (const unitId of new Set(ids))
-        units.push(await db.RentalUnit.get(unitId));
+        units.push(await db.RentalUnit.get(String(unitId)).catch(() => null));
+      // Only units a ward officer has verified can be grouped for payouts.
+      if (units.some((u) => !u || u.verification_status !== "verified"))
+        return fail(
+          422,
+          "UNIT_NOT_VERIFIED",
+          "Only verified units can be linked to a property",
+        );
       if (new Set(units.map((u) => u.landlord_id)).size !== 1)
         return fail(
           422,

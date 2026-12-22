@@ -677,7 +677,7 @@
     "FEE_APPROVAL_REQUIRED": "Watu wawili lazima waidhinishe ada ya sasa ya halmashauri kwanza.",
     "ALREADY_NOMINATED": "Akaunti hii tayari imependekezwa. Idhinisha iliyo kwenye orodha.",
     "PAYMENT_ALREADY_OPEN": "Malipo {reference} tayari yako wazi kwa upangaji huu. Ripoti matokeo yake au yaweke kama yameshindwa kabla ya kuanzisha mengine.",
-    "NAME_REQUIRED": "Andika jina lako kamili kama linavyopaswa kuonekana kwenye mkataba.",
+    "NAME_REQUIRED": "Andika jina kamili la mmiliki kama lilivyo kwenye kitambulisho. Anwani ya barua pepe si jina.",
     "ALREADY_ARCHIVED": "Kumbukumbu hii tayari imehifadhiwa kando.",
     "NOT_ARCHIVED": "Kumbukumbu hii haijahifadhiwa kando.",
     "NOT_A_DUPLICATE": "Nakala iliyojirudia pekee ndiyo inaweza kuhifadhiwa kando: hakuna kumbukumbu nyingine hai yenye namba na mmiliki huyu.",
@@ -866,7 +866,12 @@
     "doneReleased": "Malipo yaliyoshikiliwa yaliyotolewa: {count}",
     "doneReviewed": "Ukaguzi wa jina umehifadhiwa. Akaunti sasa inaweza kutumika.",
     "walletLimitNote": "Akaunti ya pesa kwa simu inapokea sehemu hadi TZS {limit}. Sehemu kubwa zaidi inazuiliwa hadi akaunti ya benki iidhinishwe.",
-    "walletNoLimitNote": "Sehemu zinazotumwa kwa akaunti ya pesa kwa simu zinazuiliwa hadi akaunti ya benki iidhinishwe: hakuna kikomo cha pesa kwa simu kilichowekwa."
+    "walletNoLimitNote": "Sehemu zinazotumwa kwa akaunti ya pesa kwa simu zinazuiliwa hadi akaunti ya benki iidhinishwe: hakuna kikomo cha pesa kwa simu kilichowekwa.",
+    "doneRoster": "Orodha ya wamiliki imethibitishwa. Wamiliki sasa wanaweza kupendekeza na kuidhinisha akaunti ya malipo.",
+    "unlinkedTitle": "Uniti ambazo bado haziko kwenye jengo",
+    "unlinkedHint": "Weka alama kwenye uniti zenye mmiliki mmoja na kata moja. Zinakuwa jengo moja kwa malipo.",
+    "unlinkedEmpty": "Hakuna uniti zinazosubiri kuunganishwa.",
+    "unlinkedLoad": "Onyesha uniti ambazo bado haziko kwenye jengo"
   },
   "leaseNew": {
     "loading": "Inapakia uniti…",
@@ -1004,7 +1009,7 @@
   "payoutsPage": {
     "kicker": "Fedha",
     "title": "Taarifa za malipo",
-    "lede": "Kila mmiliki anaidhinisha akaunti inayolipwa kodi. Akaunti mpya inasubiri kipindi cha utulivu kabla ya kutumika.",
+    "lede": "Kila mmiliki anaidhinisha akaunti ambayo kodi inalipwa. Akaunti iliyobadilishwa inasubiri kipindi cha kusubiri kabla ya kutumika; akaunti ya kwanza ya jengo inatumika baada ya kila mmiliki kuiidhinisha na jina lake kukaguliwa.",
     "simulationOnly": "Majaribio pekee",
     "noProvider": "Hakuna mtoa huduma wa malipo aliyeunganishwa. Akaunti za malipo huhifadhiwa kwa majaribio na hazitumiki kutuma fedha."
   },
@@ -1142,7 +1147,8 @@
     "save": "Hifadhi uamuzi",
     "reasonShort": "Sababu ni fupi mno.",
     "decide": "Amua",
-    "reasonLabel": "Sababu ya uamuzi wako"
+    "reasonLabel": "Sababu ya uamuzi wako",
+    "nameMissing": "Jina halijatolewa"
   },
   "auth": {
     "invalidLogin": "Barua pepe na nenosiri hilo havilingani na akaunti yoyote.",
@@ -1245,16 +1251,25 @@
     "added": "Nyaraka {count} · {files}",
     "oneDocument": "Angalau hati moja inahitajika. Nyaraka zinahifadhiwa kwa faragha.",
     "consentCore": "Nakubali IBMT ihifadhi taarifa za nyumba hii kwa ajili ya usajili.",
-    "consentSharing": "Nakubali halmashauri ya {council} ione taarifa hizi kwa ufuatiliaji.",
+    "consentSharing": "Nakubali {council} ione taarifa hizi kwa ufuatiliaji.",
     "summary": {
       "ward": "Kata",
       "mtaa": "Mtaa",
       "address": "Anwani",
       "meter": "Mita",
       "rent": "Kodi",
-      "documents": "Nyaraka"
+      "documents": "Nyaraka",
+      "owner": "Jina la mmiliki",
+      "consentCore": "Kuhifadhi taarifa hizi",
+      "consentSharing": "Halmashauri inaweza kuona taarifa hizi",
+      "yes": "Ndiyo",
+      "no": "Hapana"
     },
-    "submit": "Tuma kwa afisa wa Mtaa"
+    "submit": "Tuma kwa afisa wa Mtaa",
+    "yourName": "Jina lako kamili (kama lilivyo kwenye kitambulisho)",
+    "nameHint": "Linaandikwa kwenye usajili, mkataba na cheti. Si anwani yako ya barua pepe.",
+    "sharingRecordedOn": "Kushirikisha halmashauri kumerekodiwa: kumewashwa. Unaweza kubadilisha kwenye ukurasa wako wa faragha.",
+    "sharingRecordedOff": "Kushirikisha halmashauri kumerekodiwa: kumezimwa. Unaweza kubadilisha kwenye ukurasa wako wa faragha."
   },
   "registerPage": {
     "kicker": "Usajili wa nyumba",

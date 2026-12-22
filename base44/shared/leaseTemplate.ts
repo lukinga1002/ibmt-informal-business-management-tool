@@ -1,3 +1,4 @@
+import { personNameOf } from './personName.ts';
 /**
  * The standard lease template, its stamp-duty placeholder and the labels the
  * rent screens must carry. One source of truth: the builder preview, the saved
@@ -155,13 +156,9 @@ export function dueDateOf(periodMonth, dueDay) {
 /**
  * A person's name fit to print on a lease, or '' when there is none. An account
  * made with an email address carries the address's first part as its name
- * ("lukinga1002+ibmt-landlord"), which leases used to print as the party's name
+ * ("sim+ibmt-landlord"), which leases used to print as the party's name
  * (found 2026-12-18).
  */
 export function leasePartyName(user) {
-  const name = String((user && user.full_name) || '').replace(/\s+/g, ' ').trim();
-  if (name.length < 3 || /[@+]/.test(name)) return '';
-  const local = String((user && user.email) || '').split('@')[0].toLowerCase();
-  if (local && name.toLowerCase() === local) return '';
-  return name;
+  return personNameOf(user && user.full_name, user && user.email);
 }

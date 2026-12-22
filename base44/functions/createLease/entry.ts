@@ -8,6 +8,7 @@ import {
   leasePartyName,
 } from '../../shared/leaseTemplate.ts';
 import { trustedMe } from '../../shared/trustedRole.ts';
+import { personNameOf } from '../../shared/personName.ts';
 
 /**
  * The standard lease builder.
@@ -69,7 +70,8 @@ export default async function (req) {
       ward: unit.ward,
       mtaa: unit.mtaa || unit.street || '',
       // The name the landlord registered with (checked by the mtaa officer) comes first.
-      landlord_name: cleanText(unit.landlord_name) || leasePartyName(user) || 'Mmiliki',
+      // Older units carry the email address's first part as the owner's name; that is never printed.
+      landlord_name: personNameOf(cleanText(unit.landlord_name), user.email) || leasePartyName(user) || 'Mmiliki',
       tenant_name: leasePartyName(tenant) || 'Mpangaji',
       repair_duties: payload.repair_duties,
       house_rules: payload.house_rules,

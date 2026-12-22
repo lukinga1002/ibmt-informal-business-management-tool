@@ -10,8 +10,9 @@ import OwnerRoster from "@/components/money/OwnerRoster";
 
 export default function Stage2PayoutPanel() {
   const { t, lang } = useT();
-  const [legacyUnits, setLegacyUnits] = useState(""),
-    [legacyName, setLegacyName] = useState("");
+  const [legacyUnits, setLegacyUnits] = useState([]),
+    [legacyName, setLegacyName] = useState(""),
+    [unlinked, setUnlinked] = useState(null);
   const [properties, setProperties] = useState([]),
     [id, setId] = useState(""),
     [data, setData] = useState(null);
@@ -35,9 +36,28 @@ export default function Stage2PayoutPanel() {
       .then((p) => {
         setProperties(p.properties);
         setAdmin(p.admin);
+        if (p.admin) loadUnlinked();
       })
       .catch((err) => setError({ err }));
   }, []);
+  // A reviewer picks verified units from a list, never by typing record ids.
+  async function loadUnlinked() {
+    try {
+      const response = await callFn("stage2Payout", { action: "unlinkedUnits" });
+      setUnlinked(response.units || []);
+    } catch (err) {
+      setError({ err });
+    }
+  }
+  const chosenUnits = (unlinked || []).filter((u) => legacyUnits.includes(u.id));
+  // Grouping needs one landlord and one place; units that do not match the
+  // first ticked unit cannot be ticked with it.
+  const fitsChoice = (unit) =>
+    !chosenUnits.length ||
+    (unit.landlord_id === chosenUnits[0].landlord_id &&
+      unit.council_id === chosenUnits[0].council_id &&
+      unit.district === chosenUnits[0].district &&
+      unit.ward === chosenUnits[0].ward);
   async function load(propertyId) {
     setData(
       await callFn("stage2Payout", { action: "read", property_id: propertyId }),
@@ -74,6 +94,7 @@ export default function Stage2PayoutPanel() {
       if (action === "nominate") setDone(t("payout.doneNominated"));
       if (action === "approve") setDone(t("payout.doneApproved"));
       if (action === "releaseHeld") setDone(t("payout.doneReleased", { count: result.released }));
+      if (action === "verifyOwners") setDone(t("payout.doneRoster"));
       if (action === "reviewName") {
         setReviewNote("");
         setDone(t("payout.doneReviewed"));
@@ -115,28 +136,54 @@ export default function Stage2PayoutPanel() {
             value={legacyName}
             onChange={(e) => setLegacyName(e.target.value)}
           />
-          <Field
-            label={t("payout.legacyUnits")}
-            value={legacyUnits}
-            onChange={(e) => setLegacyUnits(e.target.value)}
-          />
+          <fieldset className="min-w-0 space-y-1">
+            <legend className="text-[13px] font-semibold">{t("payout.unlinkedTitle")}</legend>
+            <p className="text-[12px] text-muted-foreground">{t("payout.unlinkedHint")}</p>
+            {unlinked === null && (
+              <Button className="h-auto min-h-10 whitespace-normal" type="button" variant="outline" onClick={loadUnlinked}>
+                {t("payout.unlinkedLoad")}
+              </Button>
+            )}
+            {unlinked && !unlinked.length && <p className="text-[12px]">{t("payout.unlinkedEmpty")}</p>}
+            {(unlinked || []).map((unit) => (
+              <label key={unit.id} className="flex min-h-11 items-start gap-2 py-1 text-[13px]">
+                <input
+                  type="checkbox"
+                  className="mt-1 h-4 w-4 shrink-0"
+                  checked={legacyUnits.includes(unit.id)}
+                  disabled={!legacyUnits.includes(unit.id) && !fitsChoice(unit)}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setLegacyUnits((prior) => (checked ? [...prior, unit.id] : prior.filter((x) => x !== unit.id)));
+                  }}
+                />
+                <span className="min-w-0 break-words">
+                  <span className="ibmt-num font-medium">{unit.unit_ref}</span>
+                  {" · "}
+                  {unit.ward} · {unit.mtaa}
+                  {unit.owner ? ` · ${unit.owner}` : ""}
+                </span>
+              </label>
+            ))}
+          </fieldset>
           <Button className="h-auto min-h-10 max-w-full whitespace-normal text-left"
-            disabled={busy}
+            disabled={busy || !legacyUnits.length || !legacyName.trim()}
             onClick={async () => {
               setBusy(true);
+              setError(null);
               try {
                 await callFn("stage2Payout", {
                   action: "prepareProperty",
                   name: legacyName,
-                  unit_ids: legacyUnits
-                    .split(";")
-                    .map((v) => v.trim())
-                    .filter(Boolean),
+                  unit_ids: legacyUnits,
                 });
                 const response = await callFn("stage2Payout", {
                   action: "properties",
                 });
                 setProperties(response.properties);
+                setLegacyUnits([]);
+                setLegacyName("");
+                await loadUnlinked();
               } catch (err) {
                 setError({ err });
               } finally {

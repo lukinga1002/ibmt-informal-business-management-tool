@@ -6,6 +6,7 @@
  */
 
 import { OTP_POLICY, RATE_LIMIT, addMinutes, maskPhone, sixDigitCode } from './r7.ts';
+import { personNameOf } from './personName.ts';
 
 export const EVIDENCE_KINDS = [
   'title_deed',
@@ -226,18 +227,20 @@ export async function issuanceAllowed(base44, { subjectId, phone }) {
   return { allowed: true };
 }
 
-/** A landlord's name is shown on public verification, never their contact. */
+/**
+ * A landlord's name as shown on the public certificate check: the first name
+ * whole and every other word reduced to its first letter, so the owner can be
+ * recognised without the page disclosing their full name. A one-word name is
+ * masked too, and anything that is not a real name (an email address or its
+ * first part, found on the English journey 2026-12-21) shows nothing at all.
+ */
 export function maskName(name) {
-  const clean = String(name || '').trim();
+  const clean = personNameOf(name);
   if (!clean) return '—';
   const parts = clean.split(/\s+/);
-  return parts
-    .map((part, index) =>
-      index === parts.length - 1 && parts.length > 1
-        ? `${part.slice(0, 1)}${'•'.repeat(Math.max(part.length - 1, 1))}`
-        : part,
-    )
-    .join(' ');
+  const initial = (part) => `${part.slice(0, 1)}${'•'.repeat(Math.max(part.length - 1, 1))}`;
+  if (parts.length === 1) return initial(parts[0]);
+  return parts.map((part, index) => (index === 0 ? part : initial(part))).join(' ');
 }
 
 export function wardListOf(user) {

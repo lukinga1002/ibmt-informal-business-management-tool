@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { ageDays, asRows, cleanText, fail, hasIbmtRole, json } from '../../shared/moneyOps.ts';
 import { servesWard, wardListOf } from '../../shared/registration.ts';
 import { trustedMe } from '../../shared/trustedRole.ts';
+import { personNameOf } from '../../shared/personName.ts';
 
 /**
  * The registrations a ward officer may decide.
@@ -130,7 +131,8 @@ export default async function (req) {
         id: row.id,
         case_ref: row.case_ref,
         unit_ref: row.unit_ref,
-        landlord_name: row.landlord_name || null,
+        // An email address's first part is not a name and is not shown to officers.
+        landlord_name: personNameOf(row.landlord_name) || null,
         ward: row.ward,
         mtaa: row.mtaa || null,
         status: row.status,

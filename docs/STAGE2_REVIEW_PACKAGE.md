@@ -124,7 +124,7 @@ approve, save and submit button, and entered every code. Details are in the file
 | Tenant reaches signing without editing profile roles | `df9a8f9` | claiming gives a role-less profile the tenant role; never overwrites a role | Tenant with no tenant role opened and signed IBMT-LSE-2026-000002 (JOURNEY 12-16) | **PASS** |
 | Screen permissions from the server-trusted role and jurisdiction | `734d6fd`, `da664f1`, `adb985c` | `whoami` returns only the trusted role; screens never read the profile role; self-made official 403 | Self-made official 403; landlord on the officer page "not permitted"; official 2 sees only their ward's queue; no "not permitted" flash while loading (JOURNEY 12-18) | **PASS** |
 | Full journey, registration to settlement, **SW at 375 px** | many | journey tests | SIM-009: register, certificate 01004, lease 000003, payout account, name review, tenant sign, payment 000013, settlement and ledger, all at 375 px in SW (JOURNEY 12-18) | **PASS** |
-| Full journey, registration to settlement, **EN at 375 px** | same | same | EN checked screen by screen at desktop width (I18N_REVIEW, 12-16). **No complete EN run at 375 px.** | **OPEN** |
+| Full journey, registration to settlement, **EN at 375 px** | same; fixes in `en-journey-fixes` | `en-journey-fixes` (9) | SIM-010: register, certificate 01006, lease 000005, building link, owner list, payout account, name review, tenant sign, payment 000014, settlement and ledger, all in EN (section 10). Registration was submitted at about 650 px; every later step at 375 px | **PASS** with seven defects found and fixed; live re-check of the fixes in section 10 |
 | Bank release and consent restore | `6b69ec7`, consent-renewal fixes | `stage2-consent-renewal` | SIM-002, two owners: release refused until both consent; five simultaneous releases gave 2 for 2 holds, then 0 (JOURNEY 12-16) | **PASS** |
 | Unrecovered reversals recorded and reconciled as exceptions | `dbea4e2` | reversal after payout opens one exception; held share cancels instead; nothing can mark one resolved | One exception, TZS 475,000, for payment 000004; second press 0; reconcile: open exceptions = ledger receivable (JOURNEY 12-16) | **PASS** |
 | Conservative withdrawal behaviour kept | `6b69ec7` | late callback held; holds stay held; release 409 | Withdrawal then late callback held with an alert; release refused (PR round 3) | **PASS** (policy question in CONSENT_WITHDRAWAL_POLICY stays open) |
@@ -140,9 +140,9 @@ approve, save and submit button, and entered every code. Details are in the file
 |---|---|---|---|---|
 | EN screens English only, SW screens Swahili only | `50fab07`, `cd3cd1b`, `3d03a92`, `dbea4e2` | `i18n` scanner, budget 0 under `RELEASE_GATE`; `server-text` | 16 landlord screens, 0 leaks in each language (I18N_REVIEW 12-16); later screens checked by role | **PASS**. The December note about English server text on the admin page does not reproduce on the final build (section 9) |
 | Error codes translated | `50fab07` | every backend error code has a message in both languages | SW error messages seen live (e.g. `PAYMENT_ALREADY_OPEN`) | **PASS** |
-| Language remembered across reloads | `5f79f41` | `i18n-documents` | Grant in EN, withdrawal in SW, persisted after reload | **PASS** |
+| Language remembered across reloads | `5f79f41` | `i18n-documents`; `en-journey-fixes` (a role change keeps the choice) | Grant in EN, withdrawal in SW, persisted after reload. EN held across admin → tenant sign-ins on the EN journey; it was lost once when the browser pane's site storage was wiped, which no app can survive (section 10) | **PASS** |
 | Consent wording versioned; acceptance language recorded | `3d03a92`, `0a7e3b6` | consent rows appended with their language, never edited; no browser writes | Versions `stage2-payments-2`, `stage2-withdrawal-1` used live | **PASS** in data. Stored language **not shown on any screen**, so it was not read back live |
-| Both languages tested, including on mobile | — | — | SW at 375 px throughout the journey; on the final code, all 15 landlord screens in EN and SW at 375 and 1440 px (section 9) | **PASS** for screens; the full EN journey at 375 px is still **OPEN** |
+| Both languages tested, including on mobile | — | — | SW journey at 375 px (JOURNEY 12-18); EN journey at 375 px (section 10); all four roles' screens in EN and SW at 375 and 1440 px (section 9) | **PASS** |
 | Native Swahili review | — | — | `docs/i18n/sw-review.csv`, 1,508 strings, 287 marked legal or money first | **OPEN** |
 | Signed leases and accepted consents keep their wording | `11dedfc` and earlier | lease clauses render from the stored lease; consent rows append-only | Lease 000003 kept `lease-2026.1-draft` clauses after the template changed (JOURNEY 12-18) | **PASS** |
 
@@ -150,8 +150,8 @@ approve, save and submit button, and entered every code. Details are in the file
 
 **Engineering, still to run:**
 
-1. A complete EN journey at 375 px, from registration to settlement. Every screen of all four roles
-   is checked in EN at 375 px (section 9), but the journey's actions have not been run in EN.
+1. ~~A complete EN journey at 375 px~~: done (section 10). Its seven fixes are deployed to the test
+   app; the live re-check of each fix is recorded in section 10.
 2. ~~Phone and desktop checks on the final code~~: done for all four roles (section 9).
 3. Independent review of the exact commit. After that, any fixes, then the gates again.
 
@@ -167,6 +167,12 @@ approve, save and submit button, and entered every code. Details are in the file
 9. A native Swahili review, and a lawyer to confirm the consent and lease wording.
 10. Agent licence screens collect the agent's own NIDA. Confirm that this is needed, or remove it.
 11. The certificate header "Jamhuri ya Muungano wa Tanzania" needs written authority, or replacing.
+14. A platform admin can approve or reject a registration in **any** ward (`servesWard` in
+    `base44/shared/verification.ts`). The EN journey used the ward officer, as intended. Keep the
+    override (support cover), or restrict decisions to the ward's own officer.
+15. A building's **first** payout account starts once every owner approves it and its name is
+    checked; the cooling-off wait applies to a **changed** account (PAYMENTS_RISKS P-08, account change
+    or SIM swap). Should the first account also wait? The page wording now says which applies.
 
 **Repository:**
 
@@ -341,3 +347,61 @@ was pressed apart from the language switch.
 details and self-test names were English on this page does not reproduce on this build.
 
 **Not covered:** the full EN journey (section 6, item 1).
+
+## 10. English journey at 375 px (2026-12-21 to 22)
+
+The same journey as the Swahili run, in English, on the test app only, with synthetic records. The
+founder chose English and the pane's Mobile view (375 px), signed in to each account and pressed
+every save, sign, approve, accept, start and partner-result button, and entered every code.
+
+| Step | Who | Record | Result |
+|---|---|---|---|
+| 1. Register SIM-010 | landlord | IBMT-REG-2026-62681331, unit IBMT-UNIT-2026-62675118 | Saved; English only. Submitted at about 650 px (the Mobile view was not yet set) |
+| 2. Ward decision | Official 2 (mtaa officer, SIMULATION - Test Ward) | certificate IBMT-CERT-2026-01006 | Approved with a written reason; public check shows VALID with no address, meter or rent |
+| 3. Lease | landlord | IBMT-LSE-2026-000005, template lease-2026.2-draft | TZS 400,000 monthly, deposit 1 month held by the landlord, 2027-01-01 to 2027-12-31; landlord signed by code |
+| 4. Building and owners | admin | property SIM-PROP-EXISTING-… for SIM-010 | Linked; landlord sole owner, made-up phone; owner list verified |
+| 5. Payout account | landlord, then admin | mobile money, made-up number ending 0010 | Nominated with consent `stage2-payments-2`; approved by code; name mismatch reviewed by the admin with a reason; "In use" |
+| 6. Tenant | tenant | lease 000005 | Claimed with the single-use code, signed by code; tenancy started |
+| 7. Payment | admin | IBMT-SIM-2026-000014 | 6 months, TZS 2,400,000: council 72,000 (3%), partner 48,000 (2%), landlord 2,280,000; tenant paid exactly the rent. Partner success → Succeeded |
+| 8. Settlement | — | ledger | Debits = credits (13,755,000 each, 68 entries). Landlord share **held** at the mobile-money limit ("add a bank account"): the conservative withdrawal behaviour. No new alert |
+
+Every screen in steps 2–8 was English only with no sideways scrolling at 375 px. Several presses
+did not reach the server the first time; each was checked in the function log and pressed again, and
+nothing was saved twice.
+
+**Defects found and fixed (one build; tests in `tests/en-journey-fixes.test.mjs`):**
+
+1. **Council-sharing tick not recorded.** After registration the privacy page still showed sharing
+   withdrawn (12 Nov 2026), while the required consent showed a new English row: the server received
+   "not ticked". The cause could not be proven from the logs. Fix: the form applies each tick to the
+   latest state, the last step shows both choices before sending, and the result says what was
+   recorded ("Council sharing recorded: on/off"). The server records a grant when it receives a tick
+   (test).
+2. **Email name on the public certificate.** The check page showed the landlord account's
+   email name in full as "Registered owner": one-word names were not masked. PDPA s.5(c). Fix: one-word names are
+   masked, other words reduced to an initial, and an email address or its first part is never shown.
+   This applies to certificates already issued, because masking happens when the page is read.
+3. **Email name used as a person's name** in the officer queue and the lease parties. Fix: registration
+   asks for the full name as on the ID and refuses an email name (`NAME_REQUIRED`); the queue shows
+   "Name not given" for old records; new leases never print an email name. Lease 000005 is signed, so
+   its wording stays as signed.
+4. **Language choice.** EN held across the admin → tenant sign-ins. It was lost once at 12:53 UTC,
+   when the browser pane's site storage was wiped and the founder signed in again; with no saved
+   choice the app falls back to Swahili, as designed. The earlier note blaming sign-in was wrong. A
+   real latent bug was found on the way: a role change erased the chosen language (demo mode only).
+   Fixed.
+5. **"Test Council council"** in the English sharing line (Swahili had the same doubling). Fixed in
+   both; wording version `wizard-consent-3`.
+6. **Building link asked for internal record ids.** Fix: the admin ticks verified units from a list
+   (unit reference, ward, mtaa, owner name only); units that cannot be grouped with the first ticked
+   one are disabled. The server now also refuses unverified units (`UNIT_NOT_VERIFIED`).
+7. **No "saved" message after the owner list was verified.** Fixed.
+
+**Checked, not a defect:** the payout account went straight to "In use". Cooling-off applies to a
+changed account, not a building's first account (`coolingOffHours`); no control was skipped. The page
+said "a new account waits", which was wrong; the wording now matches. Decision 15 asks whether the
+first account should wait too.
+
+**Live re-check of the fixes on the test app:** pending at the time of writing; results are added
+below when run.
+

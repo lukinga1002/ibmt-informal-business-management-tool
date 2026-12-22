@@ -677,7 +677,7 @@
     "FEE_APPROVAL_REQUIRED": "Two people must approve the current council fee first.",
     "ALREADY_NOMINATED": "This account is already nominated. Approve the entry in the list.",
     "PAYMENT_ALREADY_OPEN": "Payment {reference} is already open for this tenancy. Report its result or mark it failed before starting another.",
-    "NAME_REQUIRED": "Write your full name as it should appear on the lease.",
+    "NAME_REQUIRED": "Enter the owner's full name as it appears on their ID. An email address is not a name.",
     "ALREADY_ARCHIVED": "This record is already archived.",
     "NOT_ARCHIVED": "This record is not archived.",
     "NOT_A_DUPLICATE": "Only a duplicate can be archived: no other live record has this reference and owner.",
@@ -866,7 +866,12 @@
     "doneReleased": "Held payouts released: {count}",
     "doneReviewed": "The name review is saved. The account can now be used.",
     "walletLimitNote": "A mobile-money account receives shares up to TZS {limit}. A larger share is held until a bank account is approved.",
-    "walletNoLimitNote": "Shares to a mobile-money account are held until a bank account is approved: no mobile-money limit is set."
+    "walletNoLimitNote": "Shares to a mobile-money account are held until a bank account is approved: no mobile-money limit is set.",
+    "doneRoster": "Owner list verified. The owners can now nominate and approve a payout account.",
+    "unlinkedTitle": "Units not yet in a building",
+    "unlinkedHint": "Tick units with the same owner and ward. They become one building for payouts.",
+    "unlinkedEmpty": "No units are waiting to be linked.",
+    "unlinkedLoad": "Show units not yet in a building"
   },
   "leaseNew": {
     "loading": "Loading units…",
@@ -1004,7 +1009,7 @@
   "payoutsPage": {
     "kicker": "Money",
     "title": "Payout details",
-    "lede": "Every owner approves the account the rent is paid to. A new account waits out a cooling-off period before it is used.",
+    "lede": "Every owner approves the account the rent is paid to. A changed account waits out a cooling-off period before it is used; the first account for a building is used once every owner approves it and its name is checked.",
     "simulationOnly": "Simulation only",
     "noProvider": "No payment provider is connected. Payout accounts are recorded for the simulation and never used to send money."
   },
@@ -1142,7 +1147,8 @@
     "save": "Save decision",
     "reasonShort": "The reason is too short.",
     "decide": "Decide",
-    "reasonLabel": "Reason for your decision"
+    "reasonLabel": "Reason for your decision",
+    "nameMissing": "Name not given"
   },
   "auth": {
     "invalidLogin": "That email and password do not match an account.",
@@ -1245,16 +1251,25 @@
     "added": "{count} document(s) · {files}",
     "oneDocument": "At least one document is required. Documents are stored privately.",
     "consentCore": "I agree that IBMT stores this property's details for registration.",
-    "consentSharing": "I agree that {council} council may see these details for follow-up.",
+    "consentSharing": "I agree that {council} may see these details for follow-up.",
     "summary": {
       "ward": "Ward",
       "mtaa": "Mtaa",
       "address": "Address",
       "meter": "Meter",
       "rent": "Rent",
-      "documents": "Documents"
+      "documents": "Documents",
+      "owner": "Owner's name",
+      "consentCore": "Store these details",
+      "consentSharing": "Council may see these details",
+      "yes": "Yes",
+      "no": "No"
     },
-    "submit": "Send to the Mtaa officer"
+    "submit": "Send to the Mtaa officer",
+    "yourName": "Your full name (as on your ID)",
+    "nameHint": "Printed on the registration, the lease and the certificate. Not your email address.",
+    "sharingRecordedOn": "Council sharing recorded: on. You can change it on your privacy page.",
+    "sharingRecordedOff": "Council sharing recorded: off. You can change it on your privacy page."
   },
   "registerPage": {
     "kicker": "Property registration",

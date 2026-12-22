@@ -3,6 +3,7 @@ import { asRows, cleanText, earliestFirst, fail, json, reserveSerials, settleUni
 import { ClaimBusyError, withRecordClaim } from '../../shared/recordClaim.ts';
 import { DISCLAIMER, reference, councilProblem } from '../../shared/registration.ts';
 import { trustedMe } from '../../shared/trustedRole.ts';
+import { personNameOf } from '../../shared/personName.ts';
 import { recordRegistrationConsent } from '../../shared/consentLog.ts';
 
 const CONSENT_VERSION = '2026.1-stage1';
@@ -60,7 +61,8 @@ export default async function (req) {
 
     const payload = await req.json().catch(() => ({}));
     const registrationKey = cleanText(payload.registration_key);
-    const landlordName = cleanText(payload.landlord_name) || user.full_name;
+    // Only a real name, never the first part of the email address (see personName.ts).
+    const landlordName = personNameOf(cleanText(payload.landlord_name), user.email) || personNameOf(user.full_name, user.email);
     const region = cleanText(payload.region);
     const phone = cleanText(payload.phone).replace(/[^0-9]/g, '');
     const email = cleanText(payload.email);
@@ -75,7 +77,7 @@ export default async function (req) {
     if (!REGISTRATION_KEY.test(registrationKey)) {
       return fail(422, 'VALIDATION', 'Reload the page and submit the form again', { registration_key: 'Missing or invalid registration key.' });
     }
-    if (landlordName.length < 3) return fail(422, 'VALIDATION', 'Your name is required', { landlord_name: 'Enter your name.' });
+    if (!landlordName) return fail(422, 'NAME_REQUIRED', 'Your full name is required', { landlord_name: 'Enter your full name as on your ID.' });
     if (!/^(0\d{9}|255\d{9})$/.test(phone)) {
       return fail(422, 'VALIDATION', 'A phone number is required', { phone: 'Enter the phone number, for example 0712345678.' });
     }

@@ -1,4 +1,5 @@
 import Stage2PayoutPanel from '@/components/money/Stage2PayoutPanel';
+import { personNameOf } from '@/lib/personName';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, ChevronRight, ShieldCheck } from 'lucide-react';
@@ -76,7 +77,7 @@ export default function RentJoin() {
       .then((me) =>
         setForm((prev) => ({
           ...prev,
-          landlord_name: prev.landlord_name || me.full_name || '',
+          landlord_name: prev.landlord_name || personNameOf(me.full_name, me.email),
           email: prev.email || me.email || '',
           phone: prev.phone || (me.data && me.data.phone) || '',
         })),
@@ -114,7 +115,7 @@ export default function RentJoin() {
   const next = () => {
     setError('');
     if (step === 0) {
-      if (form.landlord_name.trim().length < 3 || form.street.trim().length < 2 || !form.house_no.trim()) {
+      if (!personNameOf(form.landlord_name, form.email) || form.street.trim().length < 2 || !form.house_no.trim()) {
         setError({ key: 'join.errors.profile' });
         return;
       }

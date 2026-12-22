@@ -124,7 +124,7 @@ export default function WardVerification() {
                   <div className="min-w-0">
                     <p className="ibmt-num text-[13px] font-semibold text-navy">{record.unit_ref}</p>
                     <p className="mt-1 text-[12px] text-muted-foreground">
-                      {record.ward} · {record.mtaa} · {record.landlord_name}
+                      {record.ward} · {record.mtaa} · {record.landlord_name || t('wardVerify.nameMissing')}
                     </p>
                     <p className="ibmt-num mt-1 text-[11px] text-muted-foreground">{record.case_ref}</p>
                   </div>

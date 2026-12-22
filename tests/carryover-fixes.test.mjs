@@ -239,16 +239,16 @@ test("the access history reads in one language, names the office and groups one 
 
 test("a lease names people, never the first part of their email address", async () => {
   const { leasePartyName } = await import("../base44/shared/leaseTemplate.ts");
-  assert.equal(leasePartyName({ full_name: "lukinga1002+ibmt-tenant", email: "lukinga1002+ibmt-tenant@gmail.com" }), "");
+  assert.equal(leasePartyName({ full_name: "sim+ibmt-tenant", email: "sim+ibmt-tenant@example.test" }), "");
   assert.equal(leasePartyName({ full_name: "Asha Juma", email: "asha@example.test" }), "Asha Juma");
   assert.equal(leasePartyName({ full_name: "asha", email: "asha@example.test" }), "");
 
   const leaseSignature = await fn("leaseSignature");
-  const tenant = { id: "T", role: "user", full_name: "lukinga1002+ibmt-tenant", email: "lukinga1002+ibmt-tenant@gmail.com", data: { ibmt_role: "tenant" } };
+  const tenant = { id: "T", role: "user", full_name: "sim+ibmt-tenant", email: "sim+ibmt-tenant@example.test", data: { ibmt_role: "tenant" } };
   const seed = () => world({
     Lease: [{ id: "lease", claim_code: "abcdef1234", landlord_id: "L", unit_id: "u", unit_ref: "SIM-U", ward: "SIM ward", rent_amount: 500000, status: "draft", terms: {} }],
     RentalUnit: [{ id: "u", landlord_name: "SIM Test Landlord" }],
-    User: [{ id: "L", full_name: "lukinga1002+ibmt-landlord", email: "lukinga1002+ibmt-landlord@gmail.com" }],
+    User: [{ id: "L", full_name: "sim+ibmt-landlord", email: "sim+ibmt-landlord@example.test" }],
     Tenancy: [], RoleGrant: [],
   });
   const refused = seed();
@@ -262,7 +262,7 @@ test("a lease names people, never the first part of their email address", async 
   const text = JSON.stringify(w.records.Lease[0].terms);
   assert.match(text, /SIM Test Landlord/);
   assert.match(text, /SIM Test Tenant/);
-  assert.doesNotMatch(text, /lukinga1002/);
+  assert.doesNotMatch(text, /sim\+ibmt|@example/);
   for (const lang of ["en", "sw"]) {
     const strings = JSON.parse(read(`src/i18n/${lang}.json`));
     assert.ok(strings.errors.NAME_REQUIRED && strings.myLeases.fullName && strings.errors.fields.full_name, lang);

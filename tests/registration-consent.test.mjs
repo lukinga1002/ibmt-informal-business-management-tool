@@ -22,7 +22,8 @@ test("both registration forms start the council box at the current choice and sa
   for (const form of [join, wizard]) assert.match(form, /join\.consent\.sharingCurrent/);
   // The wording changed, so its version did too.
   assert.match(join, /CONSENT_TEXT_VERSION = 'join-consent-2'/);
-  assert.match(wizard, /CONSENT_TEXT_VERSION = 'wizard-consent-2'/);
+  // wizard-consent-3: the council-sharing line no longer doubles "council" (English journey, 2026-12-21).
+  assert.match(wizard, /CONSENT_TEXT_VERSION = 'wizard-consent-3'/);
   for (const lang of ["en", "sw"]) {
     assert.ok(JSON.parse(read(`src/i18n/${lang}.json`)).join.consent.sharingCurrent.length > 40);
   }
