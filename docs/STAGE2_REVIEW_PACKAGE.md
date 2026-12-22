@@ -421,5 +421,9 @@ first account should wait too.
 All seven fixes pass live. **New small finding** from this re-check: on the admin owner-list screen
 the phone label reads "Verified phone for" followed by the account's email name. Only platform
 admins see this screen, and they see the owner's email address by design (to confirm the right
-account), but the label should use the person's name. To fix in the next build.
+account), but the label should use the person's name. **Fixed in `84a4e8e`** (test in
+`en-journey-fixes`; the server returns a real name or none for the owner list and the co-owner
+lookup). Live on the SIM-012 building as admin at 375 px: EN "Verified phone for this owner (no name
+on the account)", SW "Simu iliyothibitishwa ya mmiliki huyu (akaunti haina jina)", the email shown
+only as a hint below; no sideways scroll. **PASS**.
 
